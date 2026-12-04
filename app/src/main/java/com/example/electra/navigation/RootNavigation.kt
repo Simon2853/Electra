@@ -24,6 +24,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.electra.data.AppContainer
 import com.example.electra.ui.screen.CambiarContrasena
+import com.example.electra.ui.screen.ConfigurarPregunta
 import com.example.electra.ui.screen.ConfirmacionPrueba
 import com.example.electra.ui.screen.CrearProtocolo
 import com.example.electra.ui.screen.DetalleEquipo
@@ -40,6 +41,7 @@ import com.example.electra.ui.screen.RecuperarContrasena
 import com.example.electra.ui.screen.RegistrarPrueba
 import com.example.electra.ui.screen.Registro
 import com.example.electra.ui.viewmodel.CambiarContrasenaViewModel
+import com.example.electra.ui.viewmodel.ConfigurarPreguntaViewModel
 import com.example.electra.ui.viewmodel.CrearProtocoloViewModel
 import com.example.electra.ui.viewmodel.DetalleProtocoloViewModel
 import com.example.electra.ui.viewmodel.DetallePruebaViewModel
@@ -285,6 +287,7 @@ fun RootNavigation(contenedor: AppContainer) {
                 },
                 onEditarPerfilClick = { navController.navigate(Routes.EDITAR_PERFIL) },
                 onCambiarContrasenaClick = { navController.navigate(Routes.CAMBIAR_CONTRASENA) },
+                onPreguntaSeguridadClick = { navController.navigate(Routes.CONFIGURAR_PREGUNTA) },
                 onUsuariosClick = { navController.navigate(Routes.USUARIOS) },
                 modoTema = contenedor.ajustes.tema.collectAsStateWithLifecycle().value,
                 onModoTemaChange = contenedor.ajustes::cambiarTema
@@ -312,6 +315,14 @@ fun RootNavigation(contenedor: AppContainer) {
                 viewModel = viewModel { CambiarContrasenaViewModel(contenedor.usuarios, contenedor.sesion) },
                 onVolverClick = { navController.popBackStack() },
                 onContrasenaCambiada = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.CONFIGURAR_PREGUNTA) {
+            ConfigurarPregunta(
+                viewModel = viewModel { ConfigurarPreguntaViewModel(contenedor.usuarios, contenedor.sesion) },
+                onVolverClick = { navController.popBackStack() },
+                onPreguntaGuardada = { navController.popBackStack() }
             )
         }
     }

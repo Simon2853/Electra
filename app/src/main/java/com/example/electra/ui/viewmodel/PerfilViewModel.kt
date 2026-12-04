@@ -22,6 +22,7 @@ data class PerfilUiState(
     val rol: Rol? = null,
     val pruebasGuardadas: Int = 0,
     val protocolosPendientes: Int = 0,
+    val tienePregunta: Boolean = true,
     val sesionCerrada: Boolean = false
 )
 
@@ -46,6 +47,7 @@ class PerfilViewModel(
                     avatar = avatar,
                     rol = rol,
                     nombre = usuarios.nombre(usuario) ?: usuario.ifBlank { "Técnico Electra" },
+                    tienePregunta = usuarios.tienePregunta(usuario),
                     pruebasGuardadas = pruebas.listarTodas().size,
                     protocolosPendientes = protocolos.listar().count { p -> p.estado == EstadosProtocolo.EN_TERRENO }
                 )

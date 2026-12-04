@@ -10,6 +10,10 @@ import com.example.electra.data.remote.ConfiguracionApi
 import com.example.electra.data.remote.RemotoUsuariosRepository
 import com.example.electra.model.Avatar
 import com.example.electra.model.ModoTema
+import com.example.electra.model.PreguntaSeguridad
+import com.example.electra.model.PreguntasSeguridad
+import com.example.electra.model.ResultadoRecuperacion
+import com.example.electra.ui.viewmodel.ConfigurarPreguntaViewModel
 import com.example.electra.model.Rol
 import com.example.electra.ui.viewmodel.CambiarContrasenaViewModel
 import com.example.electra.ui.viewmodel.EditarPerfilViewModel
@@ -94,6 +98,71 @@ class PerfilTest {
         val viewModel = cambiarContrasena(actual = "Segura#2026", nueva = "Segura#2026")
 
         assertEquals("La nueva contraseña debe ser distinta de la actual.", viewModel.uiState.value.errorNueva)
+    }
+
+    // ---------------------------------------------------------------- pregunta de seguridad
+
+    // Función de apoyo (no es una prueba: no tiene @Test)
+    private fun configurarPregunta(contrasena: String, respuesta: String = "Talca") =
+        ConfigurarPreguntaViewModel(usuarios, SesionEnMemoria("camila")).apply {
+            onPreguntaChange(PreguntasSeguridad.CATALOGO[1])
+            onRespuestaChange(respuesta)
+            onContrasenaChange(contrasena)
+            guardar()
+        }
+
+    @Test
+    fun configurarPregunta_enUnaCuentaSinPregunta_laGuardaYPermiteRecuperar() = runBlocking {
+        assertFalse(ConfigurarPreguntaViewModel(usuarios, SesionEnMemoria("camila")).uiState.value.yaConfigurada)
+
+        val viewModel = configurarPregunta(contrasena = "Segura#2026")
+
+        assertTrue(viewModel.uiState.value.guardada)
+        assertTrue(usuarios.tienePregunta("camila"))
+        assertEquals(PreguntasSeguridad.CATALOGO[1], usuarios.preguntaSeguridad("camila"))
+        assertEquals(ResultadoRecuperacion.Correcto, usuarios.verificarRespuesta("camila", "talca"))
+    }
+
+    @Test
+    fun configurarPregunta_conContrasenaIncorrecta_noLaGuarda() = runBlocking {
+        val viewModel = configurarPregunta(contrasena = "Mala#2026")
+
+        assertFalse(viewModel.uiState.value.guardada)
+        assertEquals("La contraseña no es correcta.", viewModel.uiState.value.errorContrasena)
+        assertFalse(usuarios.tienePregunta("camila"))
+    }
+
+    @Test
+    fun configurarPregunta_conRespuestaCorta_muestraErrorSinGuardar() = runBlocking {
+        val viewModel = configurarPregunta(contrasena = "Segura#2026", respuesta = "ab")
+
+        assertEquals("La respuesta debe tener al menos 3 caracteres.", viewModel.uiState.value.errorRespuesta)
+        assertEquals(1, viewModel.uiState.value.intentosFallidos)
+        assertFalse(usuarios.tienePregunta("camila"))
+    }
+
+    @Test
+    fun perfil_indicaSiLaCuentaTienePreguntaDeSeguridad() {
+        val perfil = PerfilViewModel(usuarios, SesionEnMemoria("camila"), PruebasRepositoryEnMemoria(), ProtocolosRepositoryEnMemoria())
+
+        perfil.cargar()
+        assertFalse(perfil.uiState.value.tienePregunta)
+
+        configurarPregunta(contrasena = "Segura#2026")
+        perfil.cargar()
+        assertTrue(perfil.uiState.value.tienePregunta)
+    }
+
+    @Test
+    fun remoto_configurarPregunta_exigeLaContrasenaYActualizaTienePregunta() = runBlocking {
+        val talca = PreguntaSeguridad(PreguntasSeguridad.CATALOGO[1], "Talca")
+        assertFalse(remoto.tienePregunta("camila"))
+
+        assertFalse(remoto.configurarPregunta("camila", "mala", talca)) // 401
+        assertTrue(remoto.configurarPregunta("camila", "Segura#2026", talca))
+
+        assertTrue(remoto.tienePregunta("camila")) // se volvió a consultar: la caché se olvidó al guardar
+        assertEquals(ResultadoRecuperacion.Correcto, remoto.verificarRespuesta("camila", "TALCA"))
     }
 
     // ---------------------------------------------------------------- editar perfil

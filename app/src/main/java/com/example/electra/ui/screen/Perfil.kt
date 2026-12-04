@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.material.icons.outlined.PendingActions
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -84,6 +85,7 @@ fun Perfil(
     onSesionCerrada: () -> Unit = {},
     onEditarPerfilClick: () -> Unit = {},
     onCambiarContrasenaClick: () -> Unit = {},
+    onPreguntaSeguridadClick: () -> Unit = {},
     onUsuariosClick: () -> Unit = {},
     modoTema: ModoTema = ModoTema.POR_DEFECTO,
     onModoTemaChange: (ModoTema) -> Unit = {}
@@ -181,6 +183,14 @@ fun Perfil(
                 AccionPerfil(Icons.Outlined.Edit, "Editar perfil", "Nombre, foto, color y fondo", onEditarPerfilClick)
                 HorizontalDivider()
                 AccionPerfil(Icons.Outlined.LockReset, "Cambiar contraseña", "Requiere tu contraseña actual", onCambiarContrasenaClick)
+                HorizontalDivider()
+                AccionPerfil(
+                    Icons.Outlined.Quiz,
+                    "Pregunta de seguridad",
+                    if (estado.tienePregunta) "Configurada: la usarás si olvidas tu contraseña"
+                    else "Pendiente: sin ella no podrás recuperar tu contraseña",
+                    onPreguntaSeguridadClick
+                )
             }
 
             Tarjeta {
