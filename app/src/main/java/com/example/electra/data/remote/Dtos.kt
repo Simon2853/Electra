@@ -5,9 +5,20 @@ package com.example.electra.data.remote
 
 // ---------- usuarios-service ----------
 
-data class RegistroDto(val nombre: String, val usuario: String, val contrasena: String, val rol: String)
+data class RegistroDto(
+    val nombre: String,
+    val usuario: String,
+    val contrasena: String,
+    val rol: String,
+    val pregunta: String?,
+    val respuesta: String?
+)
 data class LoginDto(val usuario: String, val contrasena: String)
-data class RestablecerDto(val usuario: String, val nombre: String, val nueva: String)
+data class PreguntaRequestDto(val usuario: String)
+data class PreguntaDto(val pregunta: String)
+data class VerificarRespuestaDto(val usuario: String, val respuesta: String)
+data class RestablecerDto(val usuario: String, val respuesta: String, val nueva: String)
+data class PreguntaSeguridadDto(val contrasena: String, val pregunta: String, val respuesta: String)
 data class CambiarContrasenaDto(val actual: String, val nueva: String)
 data class NombreDto(val nombre: String)
 data class RolDto(val rol: String)
@@ -18,7 +29,8 @@ data class UsuarioDto(
     val nombre: String,
     val rol: String,
     val avatar: AvatarDto?,
-    val creadaEn: Long
+    val creadaEn: Long,
+    val tienePregunta: Boolean = false
 )
 
 // ---------- pruebas-service ----------

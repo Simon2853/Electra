@@ -25,8 +25,17 @@ interface UsuariosApi {
     @POST("api/auth/login")
     suspend fun login(@Body datos: LoginDto): Response<UsuarioDto>
 
+    @POST("api/auth/recuperacion/pregunta")
+    suspend fun preguntaSeguridad(@Body datos: PreguntaRequestDto): Response<PreguntaDto>
+
+    @POST("api/auth/recuperacion/verificar")
+    suspend fun verificarRespuesta(@Body datos: VerificarRespuestaDto): Response<Unit>
+
     @POST("api/auth/restablecer")
     suspend fun restablecer(@Body datos: RestablecerDto): Response<Unit>
+
+    @PUT("api/usuarios/{usuario}/pregunta")
+    suspend fun configurarPregunta(@Path("usuario") usuario: String, @Body datos: PreguntaSeguridadDto): Response<Unit>
 
     @GET("api/usuarios")
     suspend fun listar(): Response<List<UsuarioDto>>

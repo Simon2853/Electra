@@ -1,5 +1,6 @@
 package com.example.electra.validation
 
+import com.example.electra.model.PreguntasSeguridad
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,6 +81,30 @@ object Validaciones {
         "Al menos un número" to contrasena.any { it.isDigit() },
         "Al menos un carácter especial (! @ # $ % & * ?)" to contrasena.any { !it.isLetterOrDigit() }
     )
+
+    // ---------- pregunta de seguridad ----------
+
+    const val MAX_RESPUESTA = 50
+
+    fun preguntaSeguridad(pregunta: String): String? =
+        if (pregunta !in PreguntasSeguridad.CATALOGO) "Elige una pregunta de seguridad." else null
+
+    /** Al crear o cambiar la respuesta. No puede ser la misma contraseña: si alguien la adivina, tendría las dos. */
+    fun respuestaSeguridad(respuesta: String, contrasena: String = ""): String? {
+        val normalizada = PreguntasSeguridad.normalizar(respuesta)
+        return when {
+            normalizada.isEmpty() -> "Ingresa tu respuesta."
+            normalizada.length < 3 -> "La respuesta debe tener al menos 3 caracteres."
+            respuesta.length > MAX_RESPUESTA -> "Máximo $MAX_RESPUESTA caracteres."
+            contrasena.isNotEmpty() && normalizada == PreguntasSeguridad.normalizar(contrasena) ->
+                "La respuesta no puede ser tu contraseña."
+            else -> null
+        }
+    }
+
+    /** Al recuperar la contraseña solo se exige que no esté vacía: el servidor decide si es correcta. */
+    fun respuestaRecuperacion(respuesta: String): String? =
+        if (respuesta.isBlank()) "Ingresa tu respuesta." else null
 
 
     fun equipo(codigo: String): String? =

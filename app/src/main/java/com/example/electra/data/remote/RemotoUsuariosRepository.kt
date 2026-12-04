@@ -1,8 +1,12 @@
 package com.example.electra.data.remote
 
+import com.example.electra.data.LimiteIntentos
 import com.example.electra.data.UsuariosRepository
 import com.example.electra.model.Avatar
+import com.example.electra.model.PreguntaSeguridad
+import com.example.electra.model.ResultadoRecuperacion
 import com.example.electra.model.Rol
+import retrofit2.Response
 import com.example.electra.model.UsuarioResumen
 
 /**
@@ -32,8 +36,15 @@ class RemotoUsuariosRepository(
         return recordar(conexion.llamar { api.obtener(clave) }.cuerpo())
     }
 
-    override suspend fun registrar(nombre: String, usuario: String, contrasena: String, rol: Rol): Boolean {
-        val respuesta = conexion.llamar { api.registrar(RegistroDto(nombre.trim(), usuario.trim(), contrasena, rol.clave)) }
+    override suspend fun registrar(
+        nombre: String,
+        usuario: String,
+        contrasena: String,
+        rol: Rol,
+        seguridad: PreguntaSeguridad?
+    ): Boolean {
+        val datos = RegistroDto(nombre.trim(), usuario.trim(), contrasena, rol.clave, seguridad?.pregunta, seguridad?.respuesta)
+        val respuesta = conexion.llamar { api.registrar(datos) }
         recordar(respuesta.cuerpo())
         return respuesta.respondio(201)
     }
@@ -44,8 +55,25 @@ class RemotoUsuariosRepository(
         return respuesta.respondio(200)
     }
 
-    override suspend fun restablecer(usuario: String, nombre: String, nueva: String): Boolean =
-        conexion.llamar { api.restablecer(RestablecerDto(usuario.trim(), nombre.trim(), nueva)) }.respondio(204)
+    override suspend fun preguntaSeguridad(usuario: String): String? =
+        conexion.llamar { api.preguntaSeguridad(PreguntaRequestDto(usuario.trim())) }.cuerpo()?.pregunta
+
+    override suspend fun verificarRespuesta(usuario: String, respuesta: String): ResultadoRecuperacion =
+        conexion.llamar { api.verificarRespuesta(VerificarRespuestaDto(usuario.trim(), respuesta)) }.aResultado()
+
+    override suspend fun restablecer(usuario: String, respuesta: String, nueva: String): ResultadoRecuperacion =
+        conexion.llamar { api.restablecer(RestablecerDto(usuario.trim(), respuesta, nueva)) }.aResultado()
+
+    override suspend fun configurarPregunta(usuario: String, contrasena: String, seguridad: PreguntaSeguridad): Boolean {
+        val login = usuario.trim()
+        val ok = conexion.llamar {
+            api.configurarPregunta(login, PreguntaSeguridadDto(contrasena, seguridad.pregunta, seguridad.respuesta))
+        }.respondio(204)
+        if (ok) cache.remove(login) // tienePregunta cambió: la próxima consulta va al servidor
+        return ok
+    }
+
+    override suspend fun tienePregunta(usuario: String): Boolean = cuenta(usuario)?.tienePregunta == true
 
     override suspend fun cambiarContrasena(usuario: String, actual: String, nueva: String): Boolean =
         conexion.llamar { api.cambiarContrasena(usuario.trim(), CambiarContrasenaDto(actual, nueva)) }.respondio(204)
@@ -85,6 +113,20 @@ class RemotoUsuariosRepository(
         }
 
     override suspend fun creadaEn(usuario: String): Long? = cuenta(usuario)?.creadaEn
+}
+
+/**
+ * Traduce la respuesta HTTP de la recuperación a un [ResultadoRecuperacion].
+ * Los datos extra vienen en cabeceras: X-Intentos-Restantes (401) y Retry-After (429).
+ */
+internal fun Response<Unit>?.aResultado(): ResultadoRecuperacion = when (this?.code()) {
+    null, in 502..504 -> ResultadoRecuperacion.SinConexion
+    204 -> ResultadoRecuperacion.Correcto
+    409 -> ResultadoRecuperacion.MismaContrasena
+    429 -> ResultadoRecuperacion.Bloqueado(
+        headers()["Retry-After"]?.toLongOrNull() ?: (LimiteIntentos.BLOQUEO_MS / 1000)
+    )
+    else -> ResultadoRecuperacion.Incorrecto(headers()["X-Intentos-Restantes"]?.toIntOrNull())
 }
 
 /** La foto llega como ruta relativa; Coil necesita la URL completa. */

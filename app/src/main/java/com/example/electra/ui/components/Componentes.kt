@@ -255,7 +255,8 @@ fun BotonCarga(
     cargando: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = AzulPrincipal
+    color: Color = AzulPrincipal,
+    habilitado: Boolean = true
 ) {
     val interaccion = remember { MutableInteractionSource() }
     val presionado by interaccion.collectIsPressedAsState()
@@ -267,7 +268,7 @@ fun BotonCarga(
 
     Button(
         onClick = onClick,
-        enabled = !cargando,
+        enabled = habilitado && !cargando,
         interactionSource = interaccion,
         modifier = modifier
             .fillMaxWidth()

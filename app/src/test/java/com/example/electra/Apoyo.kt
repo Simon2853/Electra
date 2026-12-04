@@ -18,7 +18,14 @@ import com.example.electra.data.remote.PruebaDto
 import com.example.electra.data.remote.PruebaNuevaDto
 import com.example.electra.data.remote.PruebasApi
 import com.example.electra.data.remote.RegistroDto
+import com.example.electra.data.remote.PreguntaDto
+import com.example.electra.data.remote.PreguntaRequestDto
+import com.example.electra.data.remote.PreguntaSeguridadDto
 import com.example.electra.data.remote.RestablecerDto
+import com.example.electra.data.remote.VerificarRespuestaDto
+import com.example.electra.model.PreguntasSeguridad
+import okhttp3.Protocol
+import okhttp3.Request
 import com.example.electra.data.remote.RolDto
 import com.example.electra.data.remote.UsuarioDto
 import com.example.electra.data.remote.UsuariosApi
@@ -45,7 +52,8 @@ import java.io.IOException
 /** Hace que viewModelScope funcione en las pruebas: reemplaza el hilo principal de Android. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule(
-    private val dispatcher: TestDispatcher = UnconfinedTestDispatcher()
+    /** Público para adelantar el reloj virtual (p. ej. la cuenta regresiva del bloqueo). */
+    val dispatcher: TestDispatcher = UnconfinedTestDispatcher()
 ) : TestWatcher() {
     override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
     override fun finished(description: Description) = Dispatchers.resetMain()
@@ -78,7 +86,17 @@ fun protocolo(id: Long, numero: String, estado: String = "Registrado en terreno"
 
 fun <T> respuesta(codigo: Int, cuerpo: T): Response<T> = Response.success(codigo, cuerpo)
 
-fun <T> errorHttp(codigo: Int): Response<T> = Response.error(codigo, "{}".toResponseBody(null))
+/** Respuesta de error; [cabeceras] simula las que manda el servidor (p. ej. Retry-After en un 429). */
+fun <T> errorHttp(codigo: Int, cabeceras: Map<String, String> = emptyMap()): Response<T> {
+    val cruda = okhttp3.Response.Builder()
+        .code(codigo)
+        .message("Error $codigo")
+        .protocol(Protocol.HTTP_1_1)
+        .request(Request.Builder().url("http://localhost/").build())
+        .apply { cabeceras.forEach { (nombre, valor) -> header(nombre, valor) } }
+        .build()
+    return Response.error("{}".toResponseBody(null), cruda)
+}
 
 /** Lo que lanza Retrofit cuando no hay red o el servidor no responde. */
 fun sinRed(): Nothing = throw IOException("Sin conexión")
@@ -94,18 +112,65 @@ class UsuariosApiFalsa : UsuariosApi {
     var caido = false
     val cuentas = mutableMapOf<String, UsuarioDto>()
     val claves = mutableMapOf<String, String>()
+    /** usuario -> (pregunta, respuesta normalizada) */
+    val preguntas = mutableMapOf<String, Pair<String, String>>()
+    private val fallos = mutableMapOf<String, Int>()
     var llamadasObtener = 0
 
-    fun agregar(usuario: String, nombre: String, clave: String, rol: String = "tecnico", creadaEn: Long = 1_000) {
-        cuentas[usuario] = UsuarioDto(usuario, nombre, rol, AvatarDto(null, null, null), creadaEn)
+    fun agregar(
+        usuario: String,
+        nombre: String,
+        clave: String,
+        rol: String = "tecnico",
+        creadaEn: Long = 1_000,
+        pregunta: String? = null,
+        respuesta: String? = null
+    ) {
+        if (pregunta != null && respuesta != null) {
+            preguntas[usuario] = pregunta to PreguntasSeguridad.normalizar(respuesta)
+        }
+        cuentas[usuario] = UsuarioDto(usuario, nombre, rol, AvatarDto(null, null, null), creadaEn, usuario in preguntas)
         claves[usuario] = clave
     }
 
     override suspend fun registrar(datos: RegistroDto): Response<UsuarioDto> {
         if (caido) sinRed()
         if (datos.usuario in cuentas) return errorHttp(409)
-        agregar(datos.usuario, datos.nombre, datos.contrasena, datos.rol)
+        if (datos.pregunta == null || datos.respuesta == null) return errorHttp(400)
+        agregar(datos.usuario, datos.nombre, datos.contrasena, datos.rol, pregunta = datos.pregunta, respuesta = datos.respuesta)
         return respuesta(201, cuentas.getValue(datos.usuario))
+    }
+
+    override suspend fun preguntaSeguridad(datos: PreguntaRequestDto): Response<PreguntaDto> {
+        if (caido) sinRed()
+        val pregunta = preguntas[datos.usuario]?.first ?: PreguntasSeguridad.senuelo(datos.usuario)
+        return respuesta(200, PreguntaDto(pregunta))
+    }
+
+    override suspend fun verificarRespuesta(datos: VerificarRespuestaDto): Response<Unit> {
+        if (caido) sinRed()
+        return comprobar(datos.usuario, datos.respuesta) ?: respuesta(204, Unit)
+    }
+
+    /** Igual que usuarios-service: null si es correcta; 401 con intentos restantes o 429 tras 5 fallos. */
+    private fun comprobar(usuario: String, respuesta: String): Response<Unit>? {
+        if ((fallos[usuario] ?: 0) >= 5) return errorHttp(429, mapOf("Retry-After" to "900"))
+        if (preguntas[usuario]?.second == PreguntasSeguridad.normalizar(respuesta)) {
+            fallos.remove(usuario)
+            return null
+        }
+        val total = (fallos[usuario] ?: 0) + 1
+        fallos[usuario] = total
+        return if (total >= 5) errorHttp(429, mapOf("Retry-After" to "900"))
+        else errorHttp(401, mapOf("X-Intentos-Restantes" to (5 - total).toString()))
+    }
+
+    override suspend fun configurarPregunta(usuario: String, datos: PreguntaSeguridadDto): Response<Unit> {
+        if (caido) sinRed()
+        if (claves[usuario] != datos.contrasena) return errorHttp(401)
+        preguntas[usuario] = datos.pregunta to PreguntasSeguridad.normalizar(datos.respuesta)
+        cuentas[usuario] = cuentas.getValue(usuario).copy(tienePregunta = true)
+        return respuesta(204, Unit)
     }
 
     override suspend fun login(datos: LoginDto): Response<UsuarioDto> {
@@ -115,8 +180,8 @@ class UsuariosApiFalsa : UsuariosApi {
 
     override suspend fun restablecer(datos: RestablecerDto): Response<Unit> {
         if (caido) sinRed()
-        val cuenta = cuentas[datos.usuario] ?: return errorHttp(404)
-        if (!cuenta.nombre.equals(datos.nombre, ignoreCase = true)) return errorHttp(400)
+        comprobar(datos.usuario, datos.respuesta)?.let { return it }
+        if (claves[datos.usuario] == datos.nueva) return errorHttp(409)
         claves[datos.usuario] = datos.nueva
         return respuesta(204, Unit)
     }

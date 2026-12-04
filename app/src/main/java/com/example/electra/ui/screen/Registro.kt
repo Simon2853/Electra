@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.QuestionAnswer
+import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
@@ -59,7 +61,10 @@ import com.example.electra.data.UsuariosRepositoryEnMemoria
 import com.example.electra.ui.components.BarraSuperior
 import com.example.electra.ui.components.BotonCarga
 import com.example.electra.ui.components.CampoValidado
+import com.example.electra.model.PreguntasSeguridad
+import com.example.electra.ui.components.SelectorCampo
 import com.example.electra.ui.components.SelectorRol
+import com.example.electra.validation.Validaciones
 import com.example.electra.ui.components.TituloSeccion
 import com.example.electra.ui.components.sacudir
 import com.example.electra.ui.theme.AzulPrincipal
@@ -169,11 +174,38 @@ fun Registro(
                         error = estado.errorConfirmar,
                         valido = estado.confirmarValido,
                         maxCaracteres = 20,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                         visualTransformation = if (confirmarVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         accionExtra = {
                             BotonVisibilidad(confirmarVisible) { confirmarVisible = !confirmarVisible }
                         }
+                    )
+
+                    TituloSeccion("Recuperación de cuenta", modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        text = "Si olvidas tu contraseña, te pediremos esta respuesta para verificar que eres tú.",
+                        fontSize = 13.sp,
+                        color = TextoSecundario
+                    )
+
+                    SelectorCampo(
+                        valor = estado.pregunta,
+                        opciones = PreguntasSeguridad.CATALOGO,
+                        onSeleccion = viewModel::onPreguntaChange,
+                        etiqueta = "Pregunta de seguridad",
+                        icono = Icons.Outlined.Quiz,
+                        error = estado.errorPregunta
+                    )
+
+                    CampoValidado(
+                        valor = estado.respuesta,
+                        onCambio = viewModel::onRespuestaChange,
+                        etiqueta = "Respuesta",
+                        icono = Icons.Outlined.QuestionAnswer,
+                        error = estado.errorRespuesta,
+                        valido = estado.respuestaValida,
+                        maxCaracteres = Validaciones.MAX_RESPUESTA,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
                     )
                 }
             }
