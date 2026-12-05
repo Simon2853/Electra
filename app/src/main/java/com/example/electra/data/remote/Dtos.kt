@@ -5,11 +5,11 @@ package com.example.electra.data.remote
 
 // ---------- usuarios-service ----------
 
+// Sin rol: el servidor crea toda cuenta nueva como técnico; solo un administrador cambia roles.
 data class RegistroDto(
     val nombre: String,
     val usuario: String,
     val contrasena: String,
-    val rol: String,
     val pregunta: String?,
     val respuesta: String?
 )
@@ -21,7 +21,8 @@ data class RestablecerDto(val usuario: String, val respuesta: String, val nueva:
 data class PreguntaSeguridadDto(val contrasena: String, val pregunta: String, val respuesta: String)
 data class CambiarContrasenaDto(val actual: String, val nueva: String)
 data class NombreDto(val nombre: String)
-data class RolDto(val rol: String)
+/** [solicitante] = quien hace el cambio; el servidor exige que sea administrador (403 si no). */
+data class RolDto(val rol: String, val solicitante: String)
 data class AvatarDto(val color: String?, val fondo: String?, val foto: String?)
 
 data class UsuarioDto(

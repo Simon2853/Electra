@@ -61,7 +61,7 @@ class UsuariosViewModel(
             val mensaje = when {
                 !usuarios.rolActual(sesion).puedeGestionarUsuarios -> MensajeUsuarios.SIN_PERMISO
                 destino.usuario == sesion.usuarioActual() -> MensajeUsuarios.PROPIO_ROL
-                usuarios.actualizarRol(destino.usuario, estado.rolElegido) -> MensajeUsuarios.ROL_ACTUALIZADO
+                usuarios.actualizarRol(destino.usuario, estado.rolElegido, sesion.usuarioActual().orEmpty()) -> MensajeUsuarios.ROL_ACTUALIZADO
                 else -> MensajeUsuarios.ERROR
             }
             recargar()

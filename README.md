@@ -71,10 +71,10 @@ transcribe días después. Electra:
 | Fotos en el servidor | La foto de evidencia y la de perfil se suben a `archivos-service` (multipart) y se muestran con **Coil** usando el mismo cliente HTTP que Retrofit. |
 | API externa | **Open-Meteo** (`data/remote/OpenMeteo.kt`, sin clave): al capturar el GPS en _Registrar prueba_ se muestran temperatura, humedad y estado del tiempo; con humedad ≥ 80 % o lluvia se advierte que el ambiente puede alterar la medición, y el técnico puede agregarlo a las observaciones. Va directo a Internet, no pasa por el Gateway. |
 | Splash Screen | `core-splashscreen` con el logo de Electra (`Theme.Electra.Splash`), en modo claro y oscuro. |
-| Pruebas unitarias | **102 pruebas** JUnit en 4 archivos de `app/src/test` (por funcionalidad), con servidor falso; **92 % de cobertura** de líneas del código lógico medida con JaCoCo (mínimo exigido 80 %). |
+| Pruebas unitarias | **104 pruebas** JUnit en 4 archivos de `app/src/test` (por funcionalidad), con servidor falso; **92 % de cobertura** de líneas del código lógico medida con JaCoCo (mínimo exigido 80 %). |
 | Interfaz organizada y navegación clara | Material 3 con paleta corporativa centralizada (`ui/theme`), barra superior común, Home con resumen real, 17 pantallas conectadas en un `NavHost`, tema claro / oscuro / del sistema. |
 | Formularios validados con íconos y mensajes | Login, Registro, Recuperar contraseña, Editar perfil, Cambiar contraseña, Registrar prueba, Crear protocolo y Editar observación. Cada campo muestra ícono de error rojo + mensaje animado o check verde si es válido. Las reglas se validan en la app (`validation/Validaciones.kt`) **y de nuevo en el servidor**. |
-| Roles y permisos | Técnico, Supervisor y Administrador (`model/Rol.kt`). El servidor aplica la misma regla: el técnico solo ve lo suyo, el supervisor ve todo y formaliza, el administrador además gestiona usuarios. |
+| Roles y permisos | Técnico, Supervisor y Administrador (`model/Rol.kt`). El servidor aplica la misma regla: el técnico solo ve lo suyo, el supervisor ve todo y formaliza, el administrador además gestiona usuarios. **El rol no se elige al registrarse:** toda cuenta nueva parte como técnico y solo un administrador lo cambia (_Perfil → Usuarios_); el servidor lo comprueba (403 si quien pide el cambio no es administrador, 409 si es su propia cuenta). El primer administrador lo crea `usuarios-service` al arrancar: `admin@demo.cl` / `Admin#2026`. |
 | Animaciones | Transiciones entre pantallas, sacudida del formulario al fallar, mensajes de error que se despliegan, botón con progreso, barra de fortaleza de contraseña, contadores del Home, franja de conexión que aparece y desaparece. |
 | Recuperación de contraseña segura | Dos pasos con transición animada: (1) usuario + **pregunta de seguridad** elegida al registrarse, (2) contraseña nueva, solo si la respuesta fue correcta. Tras **5 respuestas incorrectas** el servidor bloquea la recuperación **15 minutos** (cuenta regresiva en pantalla). Un usuario inexistente recibe una pregunta señuelo y los mismos mensajes, así no se revela qué cuentas existen. La nueva contraseña debe ser distinta de la actual. Las cuentas antiguas configuran su pregunta en _Perfil → Pregunta de seguridad_. El resultado se modela con la clase sellada ResultadoRecuperacion (polimorfismo). |
 | Recursos nativos (≥ 2) | **Cámara** (`TakePicture` + `FileProvider`), **GPS** (`LocationManager`, con tiempo máximo y respaldo con la última ubicación), **vibración** y **hoja de compartir** del sistema. |
@@ -215,13 +215,13 @@ Las pruebas evaluadas son **unitarias** (JVM, sin emulador) y están en `app/src
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
 | `AutenticacionTest.kt` | 36 | Login, registro con pregunta de seguridad, recuperar contraseña en dos pasos (pregunta señuelo, intentos restantes, bloqueo y cuenta regresiva, contraseña repetida), reglas de validación, errores del servidor y sin conexión |
-| `PerfilTest.kt` | 22 | Perfil, editar nombre y foto de perfil (subida al servidor), cambiar contraseña, configurar la pregunta de seguridad, roles, gestión de usuarios y tema |
+| `PerfilTest.kt` | 24 | Perfil, editar nombre y foto de perfil (subida al servidor), cambiar contraseña, configurar la pregunta de seguridad, roles (solo el administrador los cambia), gestión de usuarios y tema |
 | `PruebasElectricasTest.kt` | 22 | Registrar prueba (validaciones, foto, GPS, clima de Open-Meteo), historial, detalle y Home |
 | `ProtocolosTest.kt` | 22 | Crear, listar, formalizar y editar protocolos, permisos por rol, número del servidor, reconexión automática |
-| `Apoyo.kt` | — | Datos de ejemplo y **APIs falsas** que responden como los microservicios (códigos 200, 201, 204, 401, 404, 409, 429, 503, cabeceras `Retry-After` / `X-Intentos-Restantes` o falta de red) |
+| `Apoyo.kt` | — | Datos de ejemplo y **APIs falsas** que responden como los microservicios (códigos 200, 201, 204, 401, 403, 404, 409, 429, 503, cabeceras `Retry-After` / `X-Intentos-Restantes` o falta de red) |
 
 ```powershell
-.\gradlew testDebugUnitTest              # ejecuta las 102 pruebas
+.\gradlew testDebugUnitTest              # ejecuta las 104 pruebas
 .\gradlew coberturaPruebas               # + informe JaCoCo en app/build/reports/cobertura/html/index.html
 .\gradlew verificarCoberturaPruebas      # falla si la cobertura baja del 80 %
 ```

@@ -63,7 +63,6 @@ import com.example.electra.ui.components.BotonCarga
 import com.example.electra.ui.components.CampoValidado
 import com.example.electra.model.PreguntasSeguridad
 import com.example.electra.ui.components.SelectorCampo
-import com.example.electra.ui.components.SelectorRol
 import com.example.electra.validation.Validaciones
 import com.example.electra.ui.components.TituloSeccion
 import com.example.electra.ui.components.sacudir
@@ -143,9 +142,13 @@ fun Registro(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                     )
 
-                    TituloSeccion("Rol en la empresa", modifier = Modifier.padding(top = 4.dp))
-
-                    SelectorRol(seleccionado = estado.rol, onSeleccionar = viewModel::onRolChange)
+                    // El rol no se elige aquí: la cuenta nace como técnico y un administrador lo cambia
+                    // desde "Usuarios". El servidor lo exige igual, aunque alguien llame directo a la API.
+                    Text(
+                        text = "Tu cuenta se creará con el rol Técnico. Si necesitas otro rol, pídeselo a un administrador.",
+                        fontSize = 13.sp,
+                        color = TextoSecundario
+                    )
 
                     TituloSeccion("Seguridad", modifier = Modifier.padding(top = 4.dp))
 

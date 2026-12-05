@@ -40,10 +40,9 @@ class RemotoUsuariosRepository(
         nombre: String,
         usuario: String,
         contrasena: String,
-        rol: Rol,
         seguridad: PreguntaSeguridad?
     ): Boolean {
-        val datos = RegistroDto(nombre.trim(), usuario.trim(), contrasena, rol.clave, seguridad?.pregunta, seguridad?.respuesta)
+        val datos = RegistroDto(nombre.trim(), usuario.trim(), contrasena, seguridad?.pregunta, seguridad?.respuesta)
         val respuesta = conexion.llamar { api.registrar(datos) }
         recordar(respuesta.cuerpo())
         return respuesta.respondio(201)
@@ -103,8 +102,9 @@ class RemotoUsuariosRepository(
 
     override suspend fun rol(usuario: String): Rol = Rol.desdeClave(cuenta(usuario)?.rol)
 
-    override suspend fun actualizarRol(usuario: String, rol: Rol): Boolean =
-        recordar(conexion.llamar { api.actualizarRol(usuario.trim(), RolDto(rol.clave)) }.cuerpo()) != null
+    /** El servidor responde 403 si [solicitante] no es administrador y 409 si es su propia cuenta: ambos dan false. */
+    override suspend fun actualizarRol(usuario: String, rol: Rol, solicitante: String): Boolean =
+        recordar(conexion.llamar { api.actualizarRol(usuario.trim(), RolDto(rol.clave, solicitante.trim())) }.cuerpo()) != null
 
     override suspend fun listar(): List<UsuarioResumen> =
         conexion.llamar { api.listar() }.cuerpo().orEmpty().map { dto ->

@@ -137,7 +137,8 @@ class UsuariosApiFalsa : UsuariosApi {
         if (caido) sinRed()
         if (datos.usuario in cuentas) return errorHttp(409)
         if (datos.pregunta == null || datos.respuesta == null) return errorHttp(400)
-        agregar(datos.usuario, datos.nombre, datos.contrasena, datos.rol, pregunta = datos.pregunta, respuesta = datos.respuesta)
+        // Como el servidor real: la cuenta nueva siempre es técnico.
+        agregar(datos.usuario, datos.nombre, datos.contrasena, pregunta = datos.pregunta, respuesta = datos.respuesta)
         return respuesta(201, cuentas.getValue(datos.usuario))
     }
 
@@ -210,8 +211,13 @@ class UsuariosApiFalsa : UsuariosApi {
     override suspend fun actualizarAvatar(usuario: String, datos: AvatarDto): Response<UsuarioDto> =
         modificar(usuario) { it.copy(avatar = datos) }
 
-    override suspend fun actualizarRol(usuario: String, datos: RolDto): Response<UsuarioDto> =
-        modificar(usuario) { it.copy(rol = datos.rol) }
+    /** Como el servidor real: 403 si el solicitante no es administrador y 409 si cambia su propio rol. */
+    override suspend fun actualizarRol(usuario: String, datos: RolDto): Response<UsuarioDto> {
+        if (caido) sinRed()
+        if (cuentas[datos.solicitante]?.rol != "admin") return errorHttp(403)
+        if (usuario == datos.solicitante) return errorHttp(409)
+        return modificar(usuario) { it.copy(rol = datos.rol) }
+    }
 
     private fun modificar(usuario: String, cambio: (UsuarioDto) -> UsuarioDto): Response<UsuarioDto> {
         if (caido) sinRed()

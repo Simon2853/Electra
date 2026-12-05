@@ -102,8 +102,14 @@ class ProtocolosRepositoryEnMemoria(
     }
 }
 
+/**
+ * Cuentas en memoria (vistas previas y pruebas). Imita al servidor: toda cuenta nueva es técnico y
+ * solo un administrador cambia roles. [rolesIniciales] hace el papel del administrador inicial que
+ * crea usuarios-service al arrancar: al registrar esos logins quedan con el rol indicado.
+ */
 class UsuariosRepositoryEnMemoria(
-    private val reloj: () -> Long = System::currentTimeMillis
+    private val reloj: () -> Long = System::currentTimeMillis,
+    private val rolesIniciales: Map<String, Rol> = emptyMap()
 ) : UsuariosRepository {
 
     private val usuarios = mutableMapOf<String, Pair<String, String>>()
@@ -119,13 +125,12 @@ class UsuariosRepositoryEnMemoria(
         nombre: String,
         usuario: String,
         contrasena: String,
-        rol: Rol,
         seguridad: PreguntaSeguridad?
     ): Boolean {
         val clave = usuario.trim()
         if (clave.isBlank() || clave in usuarios) return false
         usuarios[clave] = nombre.trim() to contrasena
-        roles[clave] = rol
+        roles[clave] = rolesIniciales[clave] ?: Rol.POR_DEFECTO
         creadas[clave] = reloj()
         seguridad?.let { guardarPregunta(clave, it) }
         return true
@@ -178,9 +183,12 @@ class UsuariosRepositoryEnMemoria(
 
     override suspend fun rol(usuario: String): Rol = roles[usuario.trim()] ?: Rol.POR_DEFECTO
 
-    override suspend fun actualizarRol(usuario: String, rol: Rol): Boolean {
+    /** Igual que el servidor: solo un administrador existente, y nunca sobre su propia cuenta. */
+    override suspend fun actualizarRol(usuario: String, rol: Rol, solicitante: String): Boolean {
         val clave = usuario.trim()
-        if (clave !in usuarios) return false
+        val quien = solicitante.trim()
+        val esAdmin = quien in usuarios && rol(quien) == Rol.ADMINISTRADOR
+        if (clave !in usuarios || clave == quien || !esAdmin) return false
         roles[clave] = rol
         return true
     }

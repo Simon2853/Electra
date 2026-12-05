@@ -8,12 +8,15 @@ import com.example.electra.model.UsuarioResumen
 
 interface UsuariosRepository {
 
-    /** [seguridad] es obligatoria en el servidor; el repositorio en memoria la acepta null (cuentas de prueba). */
+    /**
+     * Toda cuenta nueva parte como técnico ([Rol.POR_DEFECTO]): el rol no se elige al registrarse, lo
+     * asigna después un administrador con [actualizarRol]. [seguridad] es obligatoria en el servidor;
+     * el repositorio en memoria la acepta null (cuentas de prueba).
+     */
     suspend fun registrar(
         nombre: String,
         usuario: String,
         contrasena: String,
-        rol: Rol = Rol.POR_DEFECTO,
         seguridad: PreguntaSeguridad? = null
     ): Boolean
 
@@ -50,7 +53,8 @@ interface UsuariosRepository {
 
     suspend fun rol(usuario: String): Rol
 
-    suspend fun actualizarRol(usuario: String, rol: Rol): Boolean
+    /** Lo hace [solicitante], que debe ser administrador y no puede cambiar su propio rol. */
+    suspend fun actualizarRol(usuario: String, rol: Rol, solicitante: String): Boolean
 
     suspend fun listar(): List<UsuarioResumen>
 

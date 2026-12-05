@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.electra.data.UsuariosRepository
 import com.example.electra.model.PreguntaSeguridad
-import com.example.electra.model.Rol
 import com.example.electra.validation.Validaciones
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +16,6 @@ data class RegistroUiState(
     val usuario: String = "",
     val contrasena: String = "",
     val confirmar: String = "",
-    val rol: Rol = Rol.POR_DEFECTO,
     val pregunta: String = "",
     val respuesta: String = "",
     val mostrarErrores: Boolean = false,
@@ -70,7 +68,6 @@ class RegistroViewModel(
     fun onUsuarioChange(valor: String) = _uiState.update { it.copy(usuario = valor, usuarioOcupado = false) }
     fun onContrasenaChange(valor: String) = _uiState.update { it.copy(contrasena = valor) }
     fun onConfirmarChange(valor: String) = _uiState.update { it.copy(confirmar = valor) }
-    fun onRolChange(rol: Rol) = _uiState.update { it.copy(rol = rol) }
     fun onPreguntaChange(valor: String) = _uiState.update { it.copy(pregunta = valor) }
     fun onRespuestaChange(valor: String) = _uiState.update { it.copy(respuesta = valor) }
 
@@ -89,7 +86,6 @@ class RegistroViewModel(
                 estado.nombre.trim(),
                 estado.usuario.trim(),
                 estado.contrasena,
-                estado.rol,
                 PreguntaSeguridad(estado.pregunta, estado.respuesta.trim())
             )
             _uiState.update {

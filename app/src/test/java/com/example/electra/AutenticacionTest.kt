@@ -152,6 +152,7 @@ class AutenticacionTest {
         assertEquals("Ana Torres", usuarios.nombre("atorres"))
         assertTrue(usuarios.tienePregunta("atorres"))
         assertEquals(mascota, usuarios.preguntaSeguridad("atorres"))
+        assertEquals(Rol.TECNICO, usuarios.rol("atorres")) // toda cuenta nueva parte como técnico
     }
 
     @Test
@@ -380,10 +381,10 @@ class AutenticacionTest {
 
     @Test
     fun remoto_registrar_enviaLaPreguntaYDevuelveFalsoSiElUsuarioYaExiste() = runBlocking {
-        assertTrue(remoto.registrar("Ana Torres", "atorres", "Clave#2026x", Rol.TECNICO, PreguntaSeguridad(mascota, "Cachupín")))
-        assertFalse(remoto.registrar("Camila Rojas", "camila", "Clave#2026x", Rol.TECNICO, PreguntaSeguridad(mascota, "X"))) // 409
-        assertFalse(remoto.registrar("Beto", "beto", "Clave#2026x", Rol.TECNICO)) // 400: falta la pregunta
-        assertEquals("tecnico", api.cuentas.getValue("atorres").rol)
+        assertTrue(remoto.registrar("Ana Torres", "atorres", "Clave#2026x", PreguntaSeguridad(mascota, "Cachupín")))
+        assertFalse(remoto.registrar("Camila Rojas", "camila", "Clave#2026x", PreguntaSeguridad(mascota, "X"))) // 409
+        assertFalse(remoto.registrar("Beto", "beto", "Clave#2026x")) // 400: falta la pregunta
+        assertEquals("tecnico", api.cuentas.getValue("atorres").rol) // el servidor no recibe rol: crea técnico
         assertTrue(remoto.tienePregunta("atorres"))
     }
 

@@ -51,10 +51,11 @@ class PerfilTest {
 
     @Before
     fun preparar() {
-        usuarios = UsuariosRepositoryEnMemoria()
+        // "admin" hace de administrador inicial (en el servidor lo crea usuarios-service al arrancar).
+        usuarios = UsuariosRepositoryEnMemoria(rolesIniciales = mapOf("admin" to Rol.ADMINISTRADOR))
         runBlocking {
             usuarios.registrar("Camila Rojas", "camila", "Segura#2026")
-            usuarios.registrar("Admin Electra", "admin", "Admin#2026x", Rol.ADMINISTRADOR)
+            usuarios.registrar("Admin Electra", "admin", "Admin#2026x")
         }
 
         api = UsuariosApiFalsa()
@@ -255,6 +256,27 @@ class PerfilTest {
     }
 
     @Test
+    fun soloUnAdministrador_cambiaRoles_aunqueSeLlameDirectoAlRepositorio() = runBlocking {
+        // Un técnico no puede subirse de rol ni cambiar el de otro; tampoco un login inexistente.
+        assertFalse(usuarios.actualizarRol("camila", Rol.ADMINISTRADOR, "camila"))
+        assertFalse(usuarios.actualizarRol("admin", Rol.TECNICO, "camila"))
+        assertFalse(usuarios.actualizarRol("camila", Rol.ADMINISTRADOR, "nadie"))
+        // El administrador tampoco puede cambiar el suyo: así siempre queda al menos uno.
+        assertFalse(usuarios.actualizarRol("admin", Rol.TECNICO, "admin"))
+        assertEquals(Rol.TECNICO, usuarios.rol("camila"))
+        assertEquals(Rol.ADMINISTRADOR, usuarios.rol("admin"))
+    }
+
+    @Test
+    fun remoto_cambiarRol_sinSerAdministrador_elServidorLoRechaza() = runBlocking {
+        api.agregar("admin", "Admin Electra", "Admin#2026x", rol = "admin")
+
+        assertFalse(remoto.actualizarRol("admin", Rol.TECNICO, "camila")) // 403: camila no es admin
+        assertFalse(remoto.actualizarRol("admin", Rol.TECNICO, "admin")) // 409: su propio rol
+        assertEquals("admin", api.cuentas.getValue("admin").rol)
+    }
+
+    @Test
     fun tecnico_noVeLaListaDeUsuarios() {
         val viewModel = UsuariosViewModel(usuarios, SesionEnMemoria("camila"))
 
@@ -326,11 +348,12 @@ class PerfilTest {
     @Test
     fun remoto_nombreRolYListado_seActualizanEnElServidor() = runBlocking {
         assertTrue(remoto.actualizarNombre("camila", " Camila A. Rojas "))
-        assertTrue(remoto.actualizarRol("camila", Rol.ADMINISTRADOR))
-        assertFalse(remoto.actualizarRol("nadie", Rol.ADMINISTRADOR)) // 404
+        api.agregar("admin", "Admin Electra", "Admin#2026x", rol = "admin")
+        assertTrue(remoto.actualizarRol("camila", Rol.ADMINISTRADOR, "admin"))
+        assertFalse(remoto.actualizarRol("nadie", Rol.ADMINISTRADOR, "admin")) // 404
 
-        val lista = remoto.listar()
-        assertEquals("Camila A. Rojas", lista.single().nombre)
-        assertEquals(Rol.ADMINISTRADOR, lista.single().rol)
+        val camila = remoto.listar().single { it.usuario == "camila" }
+        assertEquals("Camila A. Rojas", camila.nombre)
+        assertEquals(Rol.ADMINISTRADOR, camila.rol)
     }
 }
