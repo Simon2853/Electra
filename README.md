@@ -208,6 +208,21 @@ Desde la terminal:
 .\gradlew installDebug           # instala en el dispositivo conectado
 ```
 
+### Cuentas de prueba (una por rol)
+
+Para entrar con otro rol, se inicia sesión con una cuenta que ya tenga ese rol. La app detecta el rol solo
+al iniciar sesión; en el login no se elige nada.
+
+| Rol | Usuario | Contraseña | Qué puede hacer |
+|---|---|---|---|
+| **Técnico** | `tec@demo.cl` | `123456` | Registrar pruebas y crear protocolos. Solo ve lo suyo |
+| **Supervisor** | `sup@demo.cl` | `123456` | Ver todo y formalizar protocolos. No registra pruebas |
+| **Administrador** | `admin@demo.cl` | `Admin#2026` | Todo lo anterior y además gestionar usuarios y roles |
+
+Para cambiar de rol: **Perfil → Cerrar sesión** y entrar con otra cuenta. Una cuenta nueva siempre se crea
+como técnico; para darle otro rol, el administrador lo asigna en **Perfil → Usuarios**. El administrador lo
+crea `usuarios-service` la primera vez que arranca, si todavía no existe ninguno.
+
 ## Pruebas y cobertura
 
 Las pruebas evaluadas son **unitarias** (JVM, sin emulador) y están en `app/src/test/java/com/example/electra/`:
