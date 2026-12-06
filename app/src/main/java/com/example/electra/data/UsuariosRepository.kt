@@ -2,6 +2,7 @@ package com.example.electra.data
 
 import com.example.electra.model.Avatar
 import com.example.electra.model.PreguntaSeguridad
+import com.example.electra.model.ResultadoEdicionCuenta
 import com.example.electra.model.ResultadoRecuperacion
 import com.example.electra.model.Rol
 import com.example.electra.model.UsuarioResumen
@@ -55,6 +56,18 @@ interface UsuariosRepository {
 
     /** Lo hace [solicitante], que debe ser administrador y no puede cambiar su propio rol. */
     suspend fun actualizarRol(usuario: String, rol: Rol, solicitante: String): Boolean
+
+    /**
+     * Un administrador ([solicitante]) cambia el login, el nombre y, si [contrasena] no es null, la
+     * contraseña de la cuenta [usuario]. Sus pruebas, protocolos y fotos pasan al login nuevo.
+     */
+    suspend fun actualizarCuenta(
+        usuario: String,
+        nuevoUsuario: String,
+        nombre: String,
+        contrasena: String?,
+        solicitante: String
+    ): ResultadoEdicionCuenta
 
     suspend fun listar(): List<UsuarioResumen>
 

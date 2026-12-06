@@ -23,6 +23,9 @@ data class CambiarContrasenaDto(val actual: String, val nueva: String)
 data class NombreDto(val nombre: String)
 /** [solicitante] = quien hace el cambio; el servidor exige que sea administrador (403 si no). */
 data class RolDto(val rol: String, val solicitante: String)
+
+/** contrasena null = no cambiarla (Gson no envía los campos null). */
+data class CuentaDto(val usuario: String, val nombre: String, val contrasena: String?, val solicitante: String)
 data class AvatarDto(val color: String?, val fondo: String?, val foto: String?)
 
 data class UsuarioDto(

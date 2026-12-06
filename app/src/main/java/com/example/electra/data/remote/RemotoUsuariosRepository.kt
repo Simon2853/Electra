@@ -4,6 +4,7 @@ import com.example.electra.data.LimiteIntentos
 import com.example.electra.data.UsuariosRepository
 import com.example.electra.model.Avatar
 import com.example.electra.model.PreguntaSeguridad
+import com.example.electra.model.ResultadoEdicionCuenta
 import com.example.electra.model.ResultadoRecuperacion
 import com.example.electra.model.Rol
 import retrofit2.Response
@@ -105,6 +106,22 @@ class RemotoUsuariosRepository(
     /** El servidor responde 403 si [solicitante] no es administrador y 409 si es su propia cuenta: ambos dan false. */
     override suspend fun actualizarRol(usuario: String, rol: Rol, solicitante: String): Boolean =
         recordar(conexion.llamar { api.actualizarRol(usuario.trim(), RolDto(rol.clave, solicitante.trim())) }.cuerpo()) != null
+
+    override suspend fun actualizarCuenta(
+        usuario: String,
+        nuevoUsuario: String,
+        nombre: String,
+        contrasena: String?,
+        solicitante: String
+    ): ResultadoEdicionCuenta {
+        val datos = CuentaDto(nuevoUsuario.trim(), nombre.trim(), contrasena, solicitante.trim())
+        val respuesta = conexion.llamar { api.actualizarCuenta(usuario.trim(), datos) }
+        if (respuesta?.isSuccessful == true) {
+            cache.remove(usuario.trim()) // el login anterior ya no existe
+            recordar(respuesta.body())
+        }
+        return ResultadoEdicionCuenta.desdeCodigo(respuesta?.code())
+    }
 
     override suspend fun listar(): List<UsuarioResumen> =
         conexion.llamar { api.listar() }.cuerpo().orEmpty().map { dto ->

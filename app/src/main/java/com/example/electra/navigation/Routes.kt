@@ -33,6 +33,8 @@ object Routes {
     const val CAMBIAR_CONTRASENA = "cambiar_contrasena"
     const val CONFIGURAR_PREGUNTA = "configurar_pregunta"
     const val USUARIOS = "usuarios"
+    const val EDITAR_CUENTA = "editar_cuenta"
+    const val EDITAR_CUENTA_PARAM = "editar_cuenta/{usuario}"
     const val PENDIENTES = "pendientes"
 
     fun detalleEquipo(codigo: String): String = "$DETALLE_EQUIPO/$codigo"
@@ -47,6 +49,9 @@ object Routes {
         return "detalle_prueba/$idPrueba"
     }
 
+
+    /** El login puede traer @ o puntos: se codifica para que viaje entero en la ruta. */
+    fun editarCuenta(usuario: String): String = "$EDITAR_CUENTA/${android.net.Uri.encode(usuario)}"
 
     fun protocolo(numero: String): String {
         return "protocolo/${numero.removePrefix("#")}"

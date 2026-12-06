@@ -3,6 +3,7 @@ package com.example.electra
 import com.example.electra.data.remote.ArchivoDto
 import com.example.electra.data.remote.ArchivosApi
 import com.example.electra.data.remote.AvatarDto
+import com.example.electra.data.remote.CuentaDto
 import com.example.electra.data.remote.CambiarContrasenaDto
 import com.example.electra.data.remote.EstadoDto
 import com.example.electra.data.remote.LoginDto
@@ -217,6 +218,24 @@ class UsuariosApiFalsa : UsuariosApi {
         if (cuentas[datos.solicitante]?.rol != "admin") return errorHttp(403)
         if (usuario == datos.solicitante) return errorHttp(409)
         return modificar(usuario) { it.copy(rol = datos.rol) }
+    }
+
+    /** Como usuarios-service: solo un admin; 409 si el login nuevo está ocupado; 503 si [renombreCaido]. */
+    var renombreCaido = false
+
+    override suspend fun actualizarCuenta(usuario: String, datos: CuentaDto): Response<UsuarioDto> {
+        if (caido) sinRed()
+        if (cuentas[datos.solicitante]?.rol != "admin") return errorHttp(403)
+        val cuenta = cuentas[usuario] ?: return errorHttp(404)
+        if (datos.usuario != usuario && datos.usuario in cuentas) return errorHttp(409)
+        if (renombreCaido && datos.usuario != usuario) return errorHttp(503)
+        val nueva = cuenta.copy(usuario = datos.usuario, nombre = datos.nombre)
+        cuentas.remove(usuario)
+        cuentas[datos.usuario] = nueva
+        val clave = claves.remove(usuario)
+        claves[datos.usuario] = datos.contrasena ?: clave.orEmpty()
+        preguntas.remove(usuario)?.let { preguntas[datos.usuario] = it }
+        return respuesta(200, nueva)
     }
 
     private fun modificar(usuario: String, cambio: (UsuarioDto) -> UsuarioDto): Response<UsuarioDto> {

@@ -54,6 +54,9 @@ interface UsuariosApi {
 
     @PUT("api/usuarios/{usuario}/rol")
     suspend fun actualizarRol(@Path("usuario") usuario: String, @Body datos: RolDto): Response<UsuarioDto>
+
+    @PUT("api/usuarios/{usuario}/cuenta")
+    suspend fun actualizarCuenta(@Path("usuario") usuario: String, @Body datos: CuentaDto): Response<UsuarioDto>
 }
 
 /** pruebas-service: /api/pruebas. [usuario] = quien consulta; el servidor filtra según su rol. */

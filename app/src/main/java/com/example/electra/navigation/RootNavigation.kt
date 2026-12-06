@@ -1,6 +1,8 @@
 package com.example.electra.navigation
 
+import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -14,6 +16,8 @@ import com.example.electra.data.rolActual
 import com.example.electra.model.Rol
 import com.example.electra.ui.components.AccesoRestringido
 import com.example.electra.ui.screen.Usuarios
+import com.example.electra.ui.screen.EditarCuenta
+import com.example.electra.ui.viewmodel.EditarCuentaViewModel
 import com.example.electra.ui.viewmodel.UsuariosViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -318,7 +322,29 @@ fun RootNavigation(contenedor: AppContainer) {
             // La propia pantalla muestra "Acceso restringido" si el rol no es administrador.
             Usuarios(
                 viewModel = viewModel { UsuariosViewModel(contenedor.usuarios, contenedor.sesion) },
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onEditarCuenta = { usuario -> navController.navigate(Routes.editarCuenta(usuario)) }
+            )
+        }
+
+        composable(
+            route = Routes.EDITAR_CUENTA_PARAM,
+            arguments = listOf(navArgument("usuario") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val usuario = backStackEntry.arguments?.getString("usuario").orEmpty()
+            val context = LocalContext.current
+            EditarCuenta(
+                viewModel = viewModel { EditarCuentaViewModel(contenedor.usuarios, contenedor.sesion, usuario) },
+                onVolverClick = { navController.popBackStack() },
+                onGuardada = { debeIniciarSesion ->
+                    if (debeIniciarSesion) {
+                        Toast.makeText(context, "Inicia sesión con tus nuevos datos", Toast.LENGTH_LONG).show()
+                        navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+                    } else {
+                        Toast.makeText(context, "Cuenta actualizada", Toast.LENGTH_SHORT).show()
+                        navController.popBackStack()
+                    }
+                }
             )
         }
 
@@ -332,10 +358,15 @@ fun RootNavigation(contenedor: AppContainer) {
         }
 
         composable(Routes.EDITAR_PERFIL) {
+            val context = LocalContext.current
             EditarPerfil(
                 viewModel = viewModel { EditarPerfilViewModel(contenedor.usuarios, contenedor.sesion, contenedor.eliminarArchivo) },
                 onVolverClick = { navController.popBackStack() },
-                onPerfilGuardado = { navController.popBackStack() }
+                onPerfilGuardado = { navController.popBackStack() },
+                onDebeIniciarSesion = {
+                    Toast.makeText(context, "Inicia sesión con tu nuevo usuario", Toast.LENGTH_LONG).show()
+                    navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+                }
             )
         }
 

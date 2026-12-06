@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,7 +63,8 @@ import com.example.electra.ui.viewmodel.UsuariosViewModel
 @Composable
 fun Usuarios(
     viewModel: UsuariosViewModel,
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onEditarCuenta: (usuario: String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,7 +119,7 @@ fun Usuarios(
 
             item {
                 Text(
-                    text = "Toca una cuenta para cambiar su rol.",
+                    text = "Toca una cuenta para cambiar su rol, o el lápiz para editar su usuario, nombre y contraseña.",
                     fontSize = 13.sp,
                     color = TextoSecundario
                 )
@@ -124,7 +129,8 @@ fun Usuarios(
                 FilaUsuario(
                     usuario = usuario,
                     esTuCuenta = usuario.usuario == estado.usuarioActual,
-                    onClick = { viewModel.abrirCambioRol(usuario) }
+                    onClick = { viewModel.abrirCambioRol(usuario) },
+                    onEditar = { onEditarCuenta(usuario.usuario) }
                 )
             }
         }
@@ -164,7 +170,7 @@ private fun ResumenRol(rol: Rol, cantidad: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FilaUsuario(usuario: UsuarioResumen, esTuCuenta: Boolean, onClick: () -> Unit) {
+private fun FilaUsuario(usuario: UsuarioResumen, esTuCuenta: Boolean, onClick: () -> Unit, onEditar: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -191,7 +197,10 @@ private fun FilaUsuario(usuario: UsuarioResumen, esTuCuenta: Boolean, onClick: (
                 EtiquetaRol(usuario.rol)
             }
             if (!esTuCuenta) {
-                Text("Cambiar", fontSize = 13.sp, color = AzulPrincipal, fontWeight = FontWeight.SemiBold)
+                Text("Rol", fontSize = 13.sp, color = AzulPrincipal, fontWeight = FontWeight.SemiBold)
+            }
+            IconButton(onClick = onEditar) {
+                Icon(Icons.Outlined.Edit, contentDescription = "Editar usuario y contraseña de ${usuario.nombre}", tint = AzulPrincipal)
             }
         }
     }

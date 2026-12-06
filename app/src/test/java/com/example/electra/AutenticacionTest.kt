@@ -193,7 +193,7 @@ class AutenticacionTest {
     fun usuarioRegistro_conEspaciosOCaracteresInvalidos_esRechazado() {
         assertEquals("El usuario no debe contener espacios.", Validaciones.usuarioRegistro("ana torres"))
         assertEquals("El usuario debe tener al menos 4 caracteres.", Validaciones.usuarioRegistro("ana"))
-        assertEquals("Usa solo letras, números, punto, guion o guion bajo.", Validaciones.usuarioRegistro("ana#torres"))
+        assertEquals("Usa solo letras, números, @, punto, guion o guion bajo.", Validaciones.usuarioRegistro("ana#torres"))
         assertNull(Validaciones.usuarioRegistro("ana.torres"))
     }
 

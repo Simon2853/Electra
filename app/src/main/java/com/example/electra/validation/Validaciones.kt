@@ -13,7 +13,10 @@ object Validaciones {
     const val MAX_MEDICION = 1_000_000.0
 
     private val SOLO_LETRAS = Regex("^[\\p{L} .'-]+$")
-    private val USUARIO_VALIDO = Regex("^[A-Za-z0-9._-]+$")
+    private val USUARIO_VALIDO = Regex("^[A-Za-z0-9._@-]+$")
+
+    /** Si el usuario lleva @ debe ser un correo: una sola @ y un dominio con punto (nombre@dominio.cl). */
+    private val CORREO_VALIDO = Regex("^[A-Za-z0-9._-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")
     private val NUMERO_PROTOCOLO = Regex("^#?\\d{6}$")
 
 
@@ -40,7 +43,26 @@ object Validaciones {
             limpio.contains(" ") -> "El usuario no debe contener espacios."
             limpio.length < 4 -> "El usuario debe tener al menos 4 caracteres."
             limpio.length > 20 -> "El usuario no puede superar los 20 caracteres."
-            !USUARIO_VALIDO.matches(limpio) -> "Usa solo letras, números, punto, guion o guion bajo."
+            !USUARIO_VALIDO.matches(limpio) -> "Usa solo letras, números, @, punto, guion o guion bajo."
+            "@" in limpio && !CORREO_VALIDO.matches(limpio) -> "Si usas @, escribe un correo válido (ej: nombre@dominio.cl)."
+            else -> null
+        }
+    }
+
+    /** Correo completo: nombre, una @, dominio y terminación de 2 a 6 letras (admin@demo.cl). */
+    private val CORREO_COMPLETO = Regex("^[a-z0-9._-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,6}$")
+
+    /** Usuario nuevo al editar una cuenta: debe ser un correo como admin@demo.cl (lo mismo exige el servidor). */
+    fun usuarioCorreo(usuario: String): String? {
+        val limpio = usuario.trim().lowercase(Locale.ROOT)
+        return when {
+            limpio.isEmpty() -> "Ingresa el nuevo usuario."
+            limpio.contains(" ") -> "El usuario no debe contener espacios."
+            "@" !in limpio -> "El usuario debe ser un correo, por ejemplo admin@demo.cl."
+            limpio.count { it == '@' } > 1 -> "El usuario solo puede tener una @."
+            limpio.startsWith("@") -> "Falta el nombre antes de la @ (ej: admin@demo.cl)."
+            limpio.length > 50 -> "El usuario no puede superar los 50 caracteres."
+            !CORREO_COMPLETO.matches(limpio) -> "Escribe un correo válido, por ejemplo admin@demo.cl."
             else -> null
         }
     }

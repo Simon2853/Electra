@@ -3,6 +3,7 @@ package com.example.electra.data
 import com.example.electra.model.Avatar
 import com.example.electra.model.PreguntaSeguridad
 import com.example.electra.model.PreguntasSeguridad
+import com.example.electra.model.ResultadoEdicionCuenta
 import com.example.electra.model.ResultadoRecuperacion
 import com.example.electra.model.Rol
 import com.example.electra.model.UsuarioResumen
@@ -212,6 +213,34 @@ class UsuariosRepositoryEnMemoria(
         if (clave !in usuarios || clave == quien || !esAdmin) return false
         roles[clave] = rol
         return true
+    }
+
+    /** Igual que el servidor: solo un administrador; el login nuevo no puede estar ocupado. */
+    override suspend fun actualizarCuenta(
+        usuario: String,
+        nuevoUsuario: String,
+        nombre: String,
+        contrasena: String?,
+        solicitante: String
+    ): ResultadoEdicionCuenta {
+        val quien = solicitante.trim()
+        if (quien !in usuarios || rol(quien) != Rol.ADMINISTRADOR) return ResultadoEdicionCuenta.SinPermiso
+        val anterior = usuario.trim()
+        val actual = usuarios[anterior]?.second ?: return ResultadoEdicionCuenta.NoExiste
+        val login = nuevoUsuario.trim()
+        if (login != anterior && login in usuarios) return ResultadoEdicionCuenta.UsuarioOcupado
+
+        usuarios.remove(anterior)
+        usuarios[login] = nombre.trim() to (contrasena?.takeIf { it.isNotBlank() } ?: actual)
+        mover(avatares, anterior, login)
+        mover(roles, anterior, login)
+        mover(creadas, anterior, login)
+        mover(preguntas, anterior, login)
+        return ResultadoEdicionCuenta.Actualizada
+    }
+
+    private fun <T> mover(mapa: MutableMap<String, T>, de: String, a: String) {
+        mapa.remove(de)?.let { mapa[a] = it }
     }
 
     override suspend fun listar(): List<UsuarioResumen> =

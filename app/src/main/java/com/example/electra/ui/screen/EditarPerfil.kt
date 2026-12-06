@@ -1,5 +1,9 @@
 package com.example.electra.ui.screen
 
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.electra.ui.components.MensajeError
+import com.example.electra.ui.theme.AzulOscuro
+import androidx.compose.material3.AlertDialog
 import android.content.res.Configuration
 import com.example.electra.ui.theme.Borde
 import com.example.electra.ui.theme.Superficie
@@ -20,9 +24,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,7 +83,9 @@ import com.example.electra.ui.viewmodel.EditarPerfilViewModel
 fun EditarPerfil(
     viewModel: EditarPerfilViewModel,
     onVolverClick: () -> Unit = {},
-    onPerfilGuardado: () -> Unit = {}
+    onPerfilGuardado: () -> Unit = {},
+    /** Se cambió el usuario y se cerró la sesión: hay que volver al login. */
+    onDebeIniciarSesion: () -> Unit = {}
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -119,7 +127,7 @@ fun EditarPerfil(
     LaunchedEffect(estado.guardado) {
         if (estado.guardado) {
             viewModel.guardadoConsumido()
-            onPerfilGuardado()
+            if (estado.debeIniciarSesion) onDebeIniciarSesion() else onPerfilGuardado()
         }
     }
 
@@ -245,22 +253,34 @@ fun EditarPerfil(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
                     )
 
+                    // El administrador escribe aquí su nuevo usuario (correo, ej: admin@demo.cl).
+                    // Para los demás roles el campo es solo de lectura.
                     CampoValidado(
-                        valor = estado.usuario,
-                        onCambio = {},
-                        etiqueta = "Nombre de usuario",
+                        valor = estado.nuevoUsuario,
+                        onCambio = viewModel::onUsuarioChange,
+                        etiqueta = "Nombre de usuario (para iniciar sesión)",
                         icono = Icons.Outlined.AccountCircle,
-                        error = null,
-                        readOnly = true
+                        error = estado.errorUsuario,
+                        valido = estado.cambiaUsuario && estado.usuarioValido,
+                        placeholder = "admin@demo.cl",
+                        readOnly = !estado.puedeCambiarUsuario,
+                        maxCaracteres = if (estado.puedeCambiarUsuario) 50 else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done)
                     )
 
                     Text(
-                        text = "El nombre de usuario identifica tu cuenta y no se puede cambiar.",
+                        text = if (estado.puedeCambiarUsuario) {
+                            "Debe ser un correo, por ejemplo admin@demo.cl. Al cambiarlo se cerrará tu sesión para que entres con el nuevo usuario."
+                        } else {
+                            "El nombre de usuario identifica tu cuenta. Solo un administrador puede cambiarlo."
+                        },
                         fontSize = 12.sp,
                         color = TextoSecundario
                     )
                 }
             }
+
+            MensajeError(estado.errorGeneral)
 
             BotonCarga(
                 texto = "Guardar cambios",
@@ -273,6 +293,21 @@ fun EditarPerfil(
                 Text(text = "Cancelar", color = AzulPrincipal)
             }
         }
+    }
+
+    if (estado.confirmando) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelarConfirmacion,
+            icon = { Icon(Icons.Outlined.AccountCircle, contentDescription = null, tint = AzulPrincipal) },
+            title = { Text("¿Cambiar tu usuario?", fontWeight = FontWeight.Bold, color = AzulOscuro) },
+            text = { Text("Se cerrará tu sesión y deberás entrar con \"${estado.nuevoUsuario}\" y tu contraseña actual.") },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmarGuardado) { Text("Continuar", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelarConfirmacion) { Text("Cancelar", color = TextoSecundario) }
+            }
+        )
     }
 }
 

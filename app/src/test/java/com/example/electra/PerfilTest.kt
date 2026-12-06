@@ -15,6 +15,7 @@ import com.example.electra.model.PreguntasSeguridad
 import com.example.electra.model.ResultadoRecuperacion
 import com.example.electra.ui.viewmodel.ConfigurarPreguntaViewModel
 import com.example.electra.model.Rol
+import com.example.electra.model.ResultadoEdicionCuenta
 import com.example.electra.ui.viewmodel.CambiarContrasenaViewModel
 import com.example.electra.ui.viewmodel.EditarPerfilViewModel
 import com.example.electra.ui.viewmodel.MensajeUsuarios
@@ -164,6 +165,88 @@ class PerfilTest {
 
         assertTrue(remoto.tienePregunta("camila")) // se volvió a consultar: la caché se olvidó al guardar
         assertEquals(ResultadoRecuperacion.Correcto, remoto.verificarRespuesta("camila", "TALCA"))
+    }
+
+    // ---------------------------------------------------------------- editar perfil: cambiar el usuario
+
+    @Test
+    fun tecnico_noPuedeCambiarSuUsuario() {
+        val estado = EditarPerfilViewModel(usuarios, SesionEnMemoria("camila")).uiState.value
+
+        assertFalse(estado.puedeCambiarUsuario)
+        assertEquals("camila", estado.nuevoUsuario)
+    }
+
+    @Test
+    fun admin_usuarioNuevoInvalido_muestraErrorYNoGuarda() = runBlocking {
+        val viewModel = EditarPerfilViewModel(usuarios, SesionEnMemoria("admin"))
+        assertTrue(viewModel.uiState.value.puedeCambiarUsuario)
+
+        val casos = mapOf(
+            "jefe" to "El usuario debe ser un correo, por ejemplo admin@demo.cl.",
+            "jefe@demo" to "Escribe un correo válido, por ejemplo admin@demo.cl.",
+            "jefe@@demo.cl" to "El usuario solo puede tener una @.",
+            "@demo.cl" to "Falta el nombre antes de la @ (ej: admin@demo.cl).",
+            "jefe@demo.cljjjjj" to "Escribe un correo válido, por ejemplo admin@demo.cl."
+        )
+        casos.forEach { (usuario, error) ->
+            viewModel.onUsuarioChange(usuario)
+            viewModel.guardar()
+            assertEquals(error, viewModel.uiState.value.errorUsuario)
+            assertFalse(viewModel.uiState.value.confirmando)
+        }
+        assertTrue(usuarios.validar("admin", "Admin#2026x")) // nada cambió
+    }
+
+    @Test
+    fun admin_cambiaSuUsuario_confirmaYEntraConElNuevo() = runBlocking {
+        val sesion = SesionEnMemoria("admin")
+        val viewModel = EditarPerfilViewModel(usuarios, sesion)
+        viewModel.onUsuarioChange(" Jefe@Demo.CL ")
+        assertEquals("jefe@demo.cl", viewModel.uiState.value.nuevoUsuario) // minúsculas y sin espacios
+
+        viewModel.guardar()
+        assertTrue(viewModel.uiState.value.confirmando)       // primero pide confirmación
+        assertTrue(usuarios.validar("admin", "Admin#2026x"))  // todavía no cambia nada
+
+        viewModel.confirmarGuardado()
+
+        assertTrue(viewModel.uiState.value.guardado)
+        assertTrue(viewModel.uiState.value.debeIniciarSesion)
+        assertNull(sesion.usuarioActual())                       // se cerró la sesión
+        assertTrue(usuarios.validar("jefe@demo.cl", "Admin#2026x")) // entra con el usuario nuevo
+        assertFalse(usuarios.validar("admin", "Admin#2026x"))
+        assertEquals(Rol.ADMINISTRADOR, usuarios.rol("jefe@demo.cl"))
+    }
+
+    @Test
+    fun admin_cancelaElCambioDeUsuario_noCambiaNada() = runBlocking {
+        val viewModel = EditarPerfilViewModel(usuarios, SesionEnMemoria("admin"))
+        viewModel.onUsuarioChange("jefe@demo.cl")
+        viewModel.guardar()
+
+        viewModel.cancelarConfirmacion()
+        viewModel.confirmarGuardado() // sin diálogo abierto no hace nada
+
+        assertFalse(viewModel.uiState.value.guardado)
+        assertTrue(usuarios.validar("admin", "Admin#2026x"))
+    }
+
+    @Test
+    fun admin_usuarioOcupado_muestraElMensajeDelServidor() = runBlocking {
+        usuarios.registrar("Otra Cuenta", "otra@demo.cl", "Otra#2026xx")
+        val sesion = SesionEnMemoria("admin")
+        val viewModel = EditarPerfilViewModel(usuarios, sesion)
+        viewModel.onUsuarioChange("otra@demo.cl")
+        viewModel.guardar()
+        viewModel.confirmarGuardado()
+
+        assertEquals(ResultadoEdicionCuenta.UsuarioOcupado.mensaje, viewModel.uiState.value.errorGeneral)
+        assertFalse(viewModel.uiState.value.guardado)
+        assertEquals("admin", sesion.usuarioActual()) // la sesión sigue abierta
+
+        viewModel.onUsuarioChange("libre@demo.cl")
+        assertNull(viewModel.uiState.value.errorGeneral) // al escribir se borra el aviso
     }
 
     // ---------------------------------------------------------------- editar perfil
