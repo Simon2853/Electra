@@ -18,6 +18,16 @@ con **Retrofit** a través de un **API Gateway**:
 |---|---|
 | **Simón Muñoz** | Proyecto individual: diseño, desarrollo de la app Android y de los microservicios, pruebas y documentación. |
 
+### Commits por persona
+
+| Repositorio | Autor (GitHub) | Commits |
+|---|---|---:|
+| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 37 |
+| [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 20 |
+
+Al ser un proyecto individual, todos los commits son del mismo autor. Se puede comprobar en cada repositorio con
+`git shortlog -sn`.
+
 ## Planificación (Trello)
 
 Tablero público: 👉 [trello.com/b/aMKRXJcc/electra](https://trello.com/b/aMKRXJcc/electra)
