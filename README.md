@@ -12,6 +12,26 @@ con **Retrofit** a través de un **API Gateway**:
 
 > Todos los datos son ficticios. No se usan protocolos reales de clientes.
 
+### Contenido de este README (según la pauta de entrega)
+
+| Punto de la pauta | Dónde está |
+|---|---|
+| Nombre de la app | **Electra** (título) |
+| Integrantes | [Integrantes](#integrantes) |
+| Funcionalidades | [Funcionalidades implementadas](#funcionalidades-implementadas) |
+| Endpoints usados (propios y externos) | [Endpoints utilizados](#endpoints-utilizados) |
+| Instrucciones para ejecutar | [Cómo ejecutar](#cómo-ejecutar) |
+| APK firmado y ubicación del .jks | [APK firmado](#apk-firmado) |
+| Código fuente de microservicios y app | [Código fuente](#código-fuente) |
+| Evidencia de trabajo (commits por persona) | [Commits por persona](#commits-por-persona) y [Planificación (Trello)](#planificación-trello) |
+
+## Código fuente
+
+| Parte | Repositorio | Contenido |
+|---|---|---|
+| **App móvil** (Kotlin) | Este repositorio: [Simon2853/Electra](https://github.com/Simon2853/Electra) | `app/src/main` código de la app (Compose + MVVM), `app/src/test` pruebas unitarias, `apk/` APK firmado, `docs/capturas` evidencias |
+| **Microservicios** (Java, Spring Boot) | [Simon2853/Electra-Backend](https://github.com/Simon2853/Electra-Backend) | `usuarios-service`, `pruebas-service`, `protocolos-service`, `archivos-service`, `api-gateway`, `eureka-server`, `scripts/` (SQL de creación y datos demo) e `iniciar-todo.cmd` |
+
 ## Integrantes
 
 | Nombre | Rol en el proyecto |
@@ -22,8 +42,8 @@ con **Retrofit** a través de un **API Gateway**:
 
 | Repositorio | Autor (GitHub) | Commits |
 |---|---|---:|
-| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 39 |
-| [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 21 |
+| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 40 |
+| [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 22 |
 
 Al ser un proyecto individual, todos los commits son del mismo autor. Se puede comprobar en cada repositorio con
 `git shortlog -sn`.
@@ -230,7 +250,10 @@ Más detalle en [ARCHITECTURE.md](ARCHITECTURE.md) y [PROCESO.md](PROCESO.md).
 
 ## Cómo ejecutar
 
-1. Levantar el backend y comprobar que en http://localhost:8761 aparezcan los 5 servicios en estado UP.
+1. Con MySQL encendido, cargar las bases y los datos demo (opcional, pero deja una cuenta por rol, pruebas y
+   protocolos para probar): desde la raíz de Electra-Backend, en la Terminal de Laragon o CMD,
+   `mysql -uroot --default-character-set=utf8mb4 < scripts\electra_bd_y_datos_demo.sql`.
+   Luego levantar el backend (`iniciar-todo.cmd`) y comprobar que en http://localhost:8761 aparezcan los 5 servicios en estado UP.
 2. Ajustar `BASE_URL` en `app/src/main/java/com/example/electra/data/remote/ConfiguracionApi.kt`.
    Hoy apunta a la URL pública del túnel de VS Code (`https://zn6r5l5v-8080.brs.devtunnels.ms/`), que solo
    responde mientras ese túnel y el backend del autor estén encendidos. Para probarlo en otro computador hay que cambiarla:
