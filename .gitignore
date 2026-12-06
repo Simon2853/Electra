@@ -19,5 +19,5 @@ local.properties
 *.keystore
 keystore.properties
 
-# APK/AAB generados al firmar (se entregan por la plataforma, no en GitHub)
+# Carpeta de salida de Android Studio al firmar; el APK de entrega se copia a /apk/ (sí se sube)
 /app/release/

@@ -22,7 +22,7 @@ con **Retrofit** a través de un **API Gateway**:
 
 | Repositorio | Autor (GitHub) | Commits |
 |---|---|---:|
-| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 37 |
+| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 38 |
 | [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 20 |
 
 Al ser un proyecto individual, todos los commits son del mismo autor. Se puede comprobar en cada repositorio con
@@ -300,13 +300,19 @@ navegación, tema, recursos del dispositivo, `AppContainer`, `SharedPreferences`
 
 ## APK firmado
 
-El APK de entrega se firma con un keystore propio (`.jks`) desde Android Studio:
+| | Ubicación |
+|---|---|
+| **APK firmado** (listo para instalar) | [`apk/electra-release.apk`](apk/electra-release.apk), en este repositorio |
+| **Llave `.jks`** | `C:\Users\simon\keystores\electra.jks` en el computador del autor (alias `electra`); fuera del repositorio a propósito |
+
+El APK de entrega se firma con ese keystore propio desde Android Studio:
 
 1. **Build → Generate Signed App Bundle or APK… → APK → Next**.
-2. **Key store path → Create new…**: guardar el archivo fuera del proyecto (p. ej. `C:\Users\<usuario>\keystores\electra.jks`),
-   con contraseña del keystore, alias `electra` y contraseña de la clave; completar al menos el nombre en _Certificate_.
+2. **Key store path → Choose existing…** → `C:\Users\simon\keystores\electra.jks`, con su contraseña,
+   alias `electra` y la contraseña de la clave. (La primera vez se creó con **Create new…**, completando al
+   menos el nombre en _Certificate_.)
 3. **Next → variante `release` → Create**.
-4. El APK queda en `app/release/app-release.apk`.
+4. Android Studio deja el APK en `app/release/app-release.apk`; se copia a `apk/electra-release.apk` para entregarlo.
 
 **Configuración técnica en `app/build.gradle.kts`:** el bloque `signingConfigs { release }` firma la
 variante release con los datos de `keystore.properties` (ruta del `.jks`, alias y contraseñas). Para usarlo:
