@@ -132,6 +132,8 @@ fun Home(
                         estado.rol?.let { EtiquetaRol(it) }
                         Text(
                             text = when {
+                                estado.rol?.soloLectura == true ->
+                                    "Consulta las pruebas y protocolos del equipo. Tu cuenta es de solo lectura."
                                 estado.rol?.puedeFormalizar == true && estado.rol?.puedeRegistrarPruebas == false ->
                                     "Revisa y formaliza los protocolos registrados en terreno."
                                 else -> "Revisa el estado de tus pruebas y equipos."

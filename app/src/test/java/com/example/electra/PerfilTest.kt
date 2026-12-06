@@ -311,7 +311,34 @@ class PerfilTest {
         assertFalse(Rol.SUPERVISOR.puedeRegistrarPruebas)
         assertTrue(Rol.SUPERVISOR.veRegistrosDeTodos)
         assertEquals(Rol.ADMINISTRADOR, Rol.desdeClave("admin"))
-        assertEquals(4, Rol.ADMINISTRADOR.permisos.count { it.second })
+        assertEquals(Rol.ADMINISTRADOR.permisos.size, Rol.ADMINISTRADOR.permisos.count { it.second }) // el admin tiene todos
+    }
+
+    @Test
+    fun hayCuatroRoles_yElAuditorEsDeSoloLectura() {
+        assertEquals(4, Rol.entries.size)
+        assertEquals(Rol.AUDITOR, Rol.desdeClave("auditor"))
+
+        val auditor = Rol.AUDITOR
+        assertTrue(auditor.soloLectura)
+        assertTrue(auditor.veRegistrosDeTodos) // consulta todo
+        assertFalse(auditor.puedeRegistrarPruebas)
+        assertFalse(auditor.puedeCrearProtocolos)
+        assertFalse(auditor.puedeFormalizar)
+        assertFalse(auditor.puedeEditarObservaciones)
+        assertFalse(auditor.puedeGestionarUsuarios)
+        assertFalse(auditor.puedeEliminar(creadoPor = "camila", usuario = "cliente"))
+        assertEquals(listOf("Ver registros de todos"), auditor.permisos.filter { it.second }.map { it.first })
+
+        // Los otros tres roles sí modifican algo.
+        assertFalse(Rol.TECNICO.soloLectura || Rol.SUPERVISOR.soloLectura || Rol.ADMINISTRADOR.soloLectura)
+        assertFalse(Rol.TECNICO.veRegistrosDeTodos)
+    }
+
+    @Test
+    fun admin_puedeAsignarElRolAuditor() = runBlocking {
+        assertTrue(usuarios.actualizarRol("camila", Rol.AUDITOR, "admin"))
+        assertEquals(Rol.AUDITOR, usuarios.rol("camila"))
     }
 
     // ---------------------------------------------------------------- usuarios-service y archivos-service (falsos)

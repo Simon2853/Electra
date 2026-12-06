@@ -72,10 +72,10 @@ transcribe días después. Electra:
 | API externa | **Open-Meteo** (`data/remote/OpenMeteo.kt`, sin clave): al capturar el GPS en _Registrar prueba_ se muestran temperatura, humedad y estado del tiempo; con humedad ≥ 80 % o lluvia se advierte que el ambiente puede alterar la medición, y el técnico puede agregarlo a las observaciones. Va directo a Internet, no pasa por el Gateway. |
 | Splash Screen | `core-splashscreen` con el logo de Electra (`Theme.Electra.Splash`), en modo claro y oscuro. |
 | Persistencia local (Room) | Si se registra una prueba **sin conexión**, no se pierde: queda en la base SQLite del teléfono (`data/local/`: entidad `PruebaPendienteEntity`, DAO `PruebaPendienteDao`, base `ElectraDatabase`). Se envía sola al volver la conexión, o con **Enviar ahora** en la pantalla _Pendientes de envío_ (acceso naranja en el Home); también se puede descartar. **Local vs. externo:** en el teléfono queda solo lo que aún no llega al servidor (Room) y la sesión y el tema (SharedPreferences); los datos de la empresa viven en MySQL de los microservicios. |
-| Pruebas unitarias | **161 pruebas** JUnit en 7 archivos de `app/src/test` (por funcionalidad), con servidor falso; **93,6 % de cobertura** de líneas del código lógico medida con JaCoCo (mínimo exigido 80 %). |
+| Pruebas unitarias | **164 pruebas** JUnit en 7 archivos de `app/src/test` (por funcionalidad), con servidor falso; **93,7 % de cobertura** de líneas del código lógico medida con JaCoCo (mínimo exigido 80 %). |
 | Interfaz organizada y navegación clara | Material 3 con paleta corporativa centralizada (`ui/theme`), barra superior común, Home con resumen real, 17 pantallas conectadas en un `NavHost`, tema claro / oscuro / del sistema. |
 | Formularios validados con íconos y mensajes | Login, Registro, Recuperar contraseña, Editar perfil, Cambiar contraseña, Registrar prueba, Crear protocolo y Editar observación. Cada campo muestra ícono de error rojo + mensaje animado o check verde si es válido. Las reglas se validan en la app (`validation/Validaciones.kt`) **y de nuevo en el servidor**. |
-| Roles y permisos | Técnico, Supervisor y Administrador (`model/Rol.kt`). El servidor aplica la misma regla: el técnico solo ve lo suyo, el supervisor ve todo y formaliza, el administrador además gestiona usuarios. **El rol no se elige al registrarse:** toda cuenta nueva parte como técnico y solo un administrador lo cambia (_Perfil → Usuarios_); el servidor lo comprueba (403 si quien pide el cambio no es administrador, 409 si es su propia cuenta). El primer administrador lo crea `usuarios-service` al arrancar: `admin@demo.cl` / `Admin#2026`. |
+| Roles y permisos | **4 roles**: Técnico, Supervisor, Auditor / Cliente y Administrador (`model/Rol.kt`). El servidor aplica la misma regla: el técnico solo ve lo suyo, el supervisor ve todo y formaliza, el auditor ve todo pero es de solo lectura (no crea, formaliza, edita ni elimina) y el administrador además gestiona usuarios. **El rol no se elige al registrarse:** toda cuenta nueva parte como técnico y solo un administrador lo cambia (_Perfil → Usuarios_); el servidor lo comprueba (403 si quien pide el cambio no es administrador, 409 si es su propia cuenta). El primer administrador lo crea `usuarios-service` al arrancar: `admin@demo.cl` / `Admin#2026`. |
 | Animaciones | Transiciones entre pantallas, sacudida del formulario al fallar, mensajes de error que se despliegan, botón con progreso, barra de fortaleza de contraseña, contadores del Home, franja de conexión que aparece y desaparece. |
 | Recuperación de contraseña segura | Dos pasos con transición animada: (1) usuario + **pregunta de seguridad** elegida al registrarse, (2) contraseña nueva, solo si la respuesta fue correcta. Tras **5 respuestas incorrectas** el servidor bloquea la recuperación **15 minutos** (cuenta regresiva en pantalla). Un usuario inexistente recibe una pregunta señuelo y los mismos mensajes, así no se revela qué cuentas existen. La nueva contraseña debe ser distinta de la actual. Las cuentas antiguas configuran su pregunta en _Perfil → Pregunta de seguridad_. El resultado se modela con la clase sellada ResultadoRecuperacion (polimorfismo). |
 | Recursos nativos (≥ 2) | **Cámara** (`TakePicture` + `FileProvider`), **GPS** (`LocationManager`, con tiempo máximo y respaldo con la última ubicación), **vibración** y **hoja de compartir** del sistema. |
@@ -223,6 +223,7 @@ al iniciar sesión; en el login no se elige nada.
 | **Técnico** | `tec@demo.cl` | `123456` | Registrar pruebas y crear protocolos. Solo ve lo suyo |
 | **Supervisor** | `sup@demo.cl` | `123456` | Ver todo y formalizar protocolos. No registra pruebas |
 | **Administrador** | `admin@demo.cl` | `Admin#2026` | Todo lo anterior y además gestionar usuarios y roles |
+| **Auditor / Cliente** | `aud@demo.cl` | `Auditor#2026` | Ver las pruebas y protocolos de todos, sin crear, formalizar, editar ni eliminar nada (solo lectura) |
 
 Para cambiar de rol: **Perfil → Cerrar sesión** y entrar con otra cuenta. Una cuenta nueva siempre se crea
 como técnico; para darle otro rol, el administrador lo asigna en **Perfil → Usuarios**. El administrador lo
@@ -235,21 +236,21 @@ Las pruebas evaluadas son **unitarias** (JVM, sin emulador) y están en `app/src
 | Archivo | Pruebas | Qué cubre |
 |---|---:|---|
 | `AutenticacionTest.kt` | 36 | Login, registro con pregunta de seguridad, recuperar contraseña en dos pasos (pregunta señuelo, intentos restantes, bloqueo y cuenta regresiva, contraseña repetida), reglas de validación, errores del servidor y sin conexión |
-| `PerfilTest.kt` | 24 | Perfil, editar nombre y foto de perfil (subida al servidor), cambiar contraseña, configurar la pregunta de seguridad, roles (solo el administrador los cambia), gestión de usuarios y tema |
+| `PerfilTest.kt` | 26 | Perfil, editar nombre y foto de perfil (subida al servidor), cambiar contraseña, configurar la pregunta de seguridad, roles (solo el administrador los cambia; los 4 roles y el auditor de solo lectura), gestión de usuarios y tema |
 | `PruebasElectricasTest.kt` | 22 | Registrar prueba (validaciones, foto, GPS, clima de Open-Meteo), historial, detalle y Home |
 | `PendientesTest.kt` | 21 | Persistencia local con Room: guardar sin conexión, envío automático y manual, descartar, contador del Home, repositorio de Room con DAO falso |
 | `EliminarTest.kt` | 23 | Eliminar pruebas y protocolos: quién puede (creador o administrador), protocolo formalizado, foto en archivos-service, mensajes de error |
-| `ProtocolosTest.kt` | 22 | Crear, listar, formalizar y editar protocolos, permisos por rol, número del servidor, reconexión automática |
+| `ProtocolosTest.kt` | 23 | Crear, listar, formalizar y editar protocolos, permisos por rol (el auditor ve pero no modifica), número del servidor, reconexión automática |
 | `ExcepcionesTest.kt` | 13 | Manejo de excepciones: cada error de red o de formato (servidor no encontrado, tiempo agotado, JSON inválido, servicio caído) se captura con su propio `catch` y muestra su mensaje; la app no se cae y los errores de programación no se ocultan |
 | `Apoyo.kt` | — | Datos de ejemplo y **APIs falsas** que responden como los microservicios (códigos 200, 201, 204, 401, 403, 404, 409, 429, 503, cabeceras `Retry-After` / `X-Intentos-Restantes` o falta de red) |
 
 ```powershell
-.\gradlew testDebugUnitTest              # ejecuta las 161 pruebas
+.\gradlew testDebugUnitTest              # ejecuta las 164 pruebas
 .\gradlew coberturaPruebas               # + informe JaCoCo en app/build/reports/cobertura/html/index.html
 .\gradlew verificarCoberturaPruebas      # falla si la cobertura baja del 80 %
 ```
 
-La cobertura (93,6 % de líneas) se mide sobre el código lógico: `model`, `validation`, `ui/viewmodel` y
+La cobertura (93,7 % de líneas) se mide sobre el código lógico: `model`, `validation`, `ui/viewmodel` y
 `data` (incluidos los repositorios remotos). Se excluye lo que necesita Android en ejecución: pantallas,
 navegación, tema, recursos del dispositivo, `AppContainer`, `SharedPreferences` y la base Room
 (`ElectraDatabase` y el código que Room genera); el repositorio de Room sí se prueba, con un DAO falso.

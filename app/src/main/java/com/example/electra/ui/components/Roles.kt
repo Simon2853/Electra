@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Engineering
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -54,6 +55,7 @@ val Rol.icono: ImageVector
         Rol.TECNICO -> Icons.Outlined.Engineering
         Rol.SUPERVISOR -> Icons.Outlined.VerifiedUser
         Rol.ADMINISTRADOR -> Icons.Outlined.AdminPanelSettings
+        Rol.AUDITOR -> Icons.Outlined.Visibility
     }
 
 private val Rol.colorTexto: Color
@@ -62,6 +64,7 @@ private val Rol.colorTexto: Color
         Rol.TECNICO -> AzulPrincipal
         Rol.SUPERVISOR -> VerdeExito
         Rol.ADMINISTRADOR -> NaranjaPendiente
+        Rol.AUDITOR -> TextoSecundario // gris: solo consulta
     }
 
 private val Rol.colorFondo: Color
@@ -70,6 +73,7 @@ private val Rol.colorFondo: Color
         Rol.TECNICO -> AzulSuave
         Rol.SUPERVISOR -> VerdeSuave
         Rol.ADMINISTRADOR -> NaranjaSuave
+        Rol.AUDITOR -> Borde
     }
 
 /** Etiqueta compacta con el nombre del rol (perfil, lista de usuarios). */

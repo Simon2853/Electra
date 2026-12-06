@@ -4,19 +4,20 @@ package com.example.electra.model
  * Roles de usuario y lo que cada uno puede hacer. Es la ÚNICA fuente de verdad de permisos:
  * pantallas y ViewModels preguntan aquí (rol.puedeFormalizar, etc.) en vez de comparar roles.
  *
- * | Permiso              | Técnico | Supervisor | Admin |
- * |----------------------|:-------:|:----------:|:-----:|
- * | Ver equipos/historial|   ✔     |     ✔      |   ✔   |
- * | Registrar prueba     |   ✔     |     ✘      |   ✔   |
- * | Crear protocolo      |   ✔     |     ✘      |   ✔   |
- * | Observaciones        |   ✔     |     ✔      |   ✔   |
- * | Formalizar protocolo |   ✘     |     ✔      |   ✔   |
- * | Gestionar usuarios   |   ✘     |     ✘      |   ✔   |
- * | Ver registros ajenos |   ✘     |     ✔      |   ✔   |
- * | Eliminar lo propio   |   ✔     |     ✔      |   ✔   |
- * | Eliminar lo ajeno    |   ✘     |     ✘      |   ✔   |
+ * | Permiso              | Técnico | Supervisor | Auditor | Admin |
+ * |----------------------|:-------:|:----------:|:-------:|:-----:|
+ * | Ver equipos/historial|   ✔     |     ✔      |    ✔    |   ✔   |
+ * | Registrar prueba     |   ✔     |     ✘      |    ✘    |   ✔   |
+ * | Crear protocolo      |   ✔     |     ✘      |    ✘    |   ✔   |
+ * | Observaciones        |   ✔     |     ✔      |    ✘    |   ✔   |
+ * | Formalizar protocolo |   ✘     |     ✔      |    ✘    |   ✔   |
+ * | Gestionar usuarios   |   ✘     |     ✘      |    ✘    |   ✔   |
+ * | Ver registros ajenos |   ✘     |     ✔      |    ✔    |   ✔   |
+ * | Eliminar lo propio   |   ✔     |     ✔      |    —    |   ✔   |
+ * | Eliminar lo ajeno    |   ✘     |     ✘      |    ✘    |   ✔   |
  *
  * Quien formaliza no genera los datos que revisa (separación de funciones).
+ * El auditor (cliente o inspector externo) solo consulta: revisa todo, pero no modifica nada.
  * "clave" es lo que se guarda en el almacenamiento: no cambiarla.
  */
 enum class Rol(
@@ -54,15 +55,30 @@ enum class Rol(
         puedeCrearProtocolos = true,
         puedeFormalizar = true,
         puedeGestionarUsuarios = true
+    ),
+    AUDITOR(
+        clave = "auditor",
+        nombre = "Auditor / Cliente",
+        descripcion = "Consulta pruebas y protocolos sin modificarlos.",
+        puedeRegistrarPruebas = false,
+        puedeCrearProtocolos = false,
+        puedeFormalizar = false,
+        puedeGestionarUsuarios = false
     );
 
-    val puedeEditarObservaciones: Boolean get() = true
+    /** El auditor es de solo lectura; protocolos-service aplica la misma regla. */
+    val puedeEditarObservaciones: Boolean get() = this != AUDITOR
+
+    /** true si su cuenta es de solo consulta (no crea, modifica ni elimina nada). */
+    val soloLectura: Boolean
+        get() = !puedeRegistrarPruebas && !puedeCrearProtocolos && !puedeFormalizar &&
+            !puedeGestionarUsuarios && !puedeEditarObservaciones
 
     /**
      * Si ve las pruebas y protocolos de todos los usuarios o solo los que creó él mismo.
-     * Quien formaliza revisa el trabajo de otros, así que necesita verlo; el técnico solo ve lo suyo.
+     * Supervisor y auditor revisan el trabajo de otros, así que necesitan verlo; el técnico solo ve lo suyo.
      */
-    val veRegistrosDeTodos: Boolean get() = puedeFormalizar
+    val veRegistrosDeTodos: Boolean get() = this != TECNICO
 
     /**
      * Si puede eliminar una prueba o protocolo creado por [creadoPor] (pruebas-service y
@@ -77,6 +93,8 @@ enum class Rol(
             "Registrar pruebas" to puedeRegistrarPruebas,
             "Crear protocolos" to puedeCrearProtocolos,
             "Formalizar protocolos" to puedeFormalizar,
+            "Editar observaciones" to puedeEditarObservaciones,
+            "Ver registros de todos" to veRegistrosDeTodos,
             "Gestionar usuarios" to puedeGestionarUsuarios
         )
 

@@ -184,6 +184,16 @@ class ProtocolosTest {
     }
 
     @Test
+    fun auditor_veElProtocoloPeroNoPuedeModificarlo() {
+        val estado = detalle(Rol.AUDITOR).uiState.value
+
+        assertEquals("#000122", estado.protocolo?.numero) // sí lo ve
+        assertFalse(estado.puedeEditarObservaciones)
+        assertFalse(estado.puedeFormalizar)
+        assertFalse(estado.puedeEliminar)
+    }
+
+    @Test
     fun formalizar_siElServidorLoRechaza_muestraError() = runBlocking {
         remoto.insertar(protocolo(0, ""))
         val viewModel = detalle(Rol.SUPERVISOR, repo = remoto, numero = "#000001")
