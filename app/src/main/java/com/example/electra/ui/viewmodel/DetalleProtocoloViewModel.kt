@@ -8,6 +8,7 @@ import com.example.electra.model.EstadosProtocolo
 import com.example.electra.model.Protocolo
 import com.example.electra.model.Prueba
 import com.example.electra.model.Respaldo
+import com.example.electra.model.ResultadoEliminacion
 import com.example.electra.model.Rol
 import com.example.electra.validation.Validaciones
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,19 +26,29 @@ data class DetalleProtocoloUiState(
     val editandoObservacion: Boolean = false,
     val textoObservacion: String = "",
     val mensaje: MensajeProtocolo? = null,
-    val rol: Rol? = null
+    val rol: Rol? = null,
+    /** Login de quien tiene la sesión (para saber si el protocolo es suyo). */
+    val usuario: String? = null,
+    val eliminando: Boolean = false,
+    /** true cuando el servidor confirmó el borrado: la pantalla se cierra. */
+    val eliminado: Boolean = false,
+    /** Motivo por el que no se pudo eliminar (lo trae ResultadoEliminacion). */
+    val errorEliminar: String? = null
 ) {
     val formalizado get() = protocolo?.estado.equals(EstadosProtocolo.FORMALIZADO, ignoreCase = true)
     val errorObservacion get() = Validaciones.observaciones(textoObservacion)
     val puedeFormalizar get() = rol?.puedeFormalizar == true
     /** Un protocolo formalizado ya no se modifica (tiene valor ante el cliente); el servidor también lo rechaza. */
     val puedeEditarObservaciones get() = rol?.puedeEditarObservaciones == true && !formalizado
+    /** Solo un protocolo no formalizado, y solo quien lo creó o un administrador (el servidor lo exige igual). */
+    val puedeEliminar get() = !formalizado && rol?.puedeEliminar(protocolo?.creadoPor, usuario) == true
 }
 
 class DetalleProtocoloViewModel(
     private val repositorio: ProtocolosRepository,
     private val pruebas: PruebasRepository,
     private val numeroProtocolo: String,
+    private val usuarioActual: () -> String? = { null },
     /** Rol de quien tiene la sesión; se consulta en cada carga y antes de formalizar. */
     private val obtenerRol: suspend () -> Rol
 ) : ViewModel() {
@@ -89,6 +100,23 @@ class DetalleProtocoloViewModel(
         }
     }
 
+    fun eliminar() {
+        if (_uiState.value.eliminando || !_uiState.value.puedeEliminar) return
+        _uiState.update { it.copy(eliminando = true, errorEliminar = null) }
+        viewModelScope.launch {
+            val resultado = repositorio.eliminar(numeroProtocolo)
+            _uiState.update {
+                it.copy(
+                    eliminando = false,
+                    eliminado = resultado == ResultadoEliminacion.Eliminado,
+                    errorEliminar = resultado.takeUnless { r -> r == ResultadoEliminacion.Eliminado }?.mensaje
+                )
+            }
+        }
+    }
+
+    fun errorEliminarVisto() = _uiState.update { it.copy(errorEliminar = null) }
+
     fun mensajeMostrado() {
         _uiState.update { it.copy(mensaje = null) }
     }
@@ -103,7 +131,7 @@ class DetalleProtocoloViewModel(
         val delEquipo = protocolo?.let { pruebas.listarPorEquipo(it.equipo).take(LIMITE_RECIENTES_POR_EQUIPO) }
         val rol = obtenerRol()
         _uiState.update {
-            it.copy(cargando = false, protocolo = protocolo, pruebas = delEquipo.orEmpty(), rol = rol)
+            it.copy(cargando = false, protocolo = protocolo, pruebas = delEquipo.orEmpty(), rol = rol, usuario = usuarioActual())
         }
     }
 }

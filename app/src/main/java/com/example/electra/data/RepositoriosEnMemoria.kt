@@ -12,6 +12,7 @@ import com.example.electra.model.Protocolo
 import com.example.electra.model.Prueba
 import com.example.electra.model.siguienteNumero
 import com.example.electra.model.PruebaPendiente
+import com.example.electra.model.ResultadoEliminacion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -51,6 +52,13 @@ class PruebasRepositoryEnMemoria(
     override suspend fun equiposConRegistros(): List<String> =
         visibles().map { it.equipo }.distinct().sorted()
             .ifEmpty { CatalogoEquipos.CODIGOS_POR_DEFECTO }
+
+    /** Borra la prueba si quien tiene la sesión puede verla (el permiso por rol lo revisa el ViewModel). */
+    override suspend fun eliminar(prueba: Prueba): ResultadoEliminacion {
+        val actual = buscarPorId(prueba.id) ?: return ResultadoEliminacion.NoExiste
+        pruebas.remove(actual)
+        return ResultadoEliminacion.Eliminado
+    }
 }
 
 class ProtocolosRepositoryEnMemoria(
@@ -99,6 +107,14 @@ class ProtocolosRepositoryEnMemoria(
 
     override suspend fun actualizarObservaciones(numero: String, observaciones: String): Boolean =
         actualizar(numero) { it.copy(observaciones = observaciones.trim()) }
+
+    /** Igual que protocolos-service: un protocolo formalizado no se borra. */
+    override suspend fun eliminar(numero: String): ResultadoEliminacion {
+        val actual = buscar(numero) ?: return ResultadoEliminacion.NoExiste
+        if (actual.estado.equals(EstadosProtocolo.FORMALIZADO, ignoreCase = true)) return ResultadoEliminacion.Formalizado
+        protocolos.remove(actual)
+        return ResultadoEliminacion.Eliminado
+    }
 
     private suspend fun actualizar(numero: String, cambio: (Protocolo) -> Protocolo): Boolean {
         val actual = buscar(numero) ?: return false

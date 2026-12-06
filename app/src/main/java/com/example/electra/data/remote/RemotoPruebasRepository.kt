@@ -3,6 +3,7 @@ package com.example.electra.data.remote
 import com.example.electra.data.PruebasRepository
 import com.example.electra.model.CatalogoEquipos
 import com.example.electra.model.Prueba
+import com.example.electra.model.ResultadoEliminacion
 
 /**
  * Pruebas guardadas en pruebas-service (antes estaban en SQLite). Qué pruebas ve cada uno lo decide
@@ -45,6 +46,17 @@ class RemotoPruebasRepository(
     override suspend fun listarTodas(): List<Prueba> {
         val usuario = sesion() ?: return emptyList()
         return conexion.llamar { api.listar(usuario) }.cuerpo().orEmpty().map { it.aPrueba() }
+    }
+
+    /** Si el servidor la borra, también se borra su foto en archivos-service (para no dejarla huérfana). */
+    override suspend fun eliminar(prueba: Prueba): ResultadoEliminacion {
+        val usuario = sesion() ?: return ResultadoEliminacion.SinPermiso
+        val resultado = ResultadoEliminacion.desdeCodigo(conexion.llamar { api.eliminar(prueba.id, usuario) }?.code())
+        val foto = prueba.fotoUri
+        if (resultado == ResultadoEliminacion.Eliminado && foto != null && !archivos.esLocal(foto)) {
+            archivos.eliminar(foto, usuario)
+        }
+        return resultado
     }
 
     /** Sin registros (o sin conexión) se muestran los equipos del catálogo, como antes. */

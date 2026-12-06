@@ -2,6 +2,7 @@ package com.example.electra.data.remote
 
 import com.example.electra.data.ProtocolosRepository
 import com.example.electra.model.Protocolo
+import com.example.electra.model.ResultadoEliminacion
 
 /**
  * Protocolos guardados en protocolos-service (antes estaban en SQLite).
@@ -53,6 +54,11 @@ class RemotoProtocolosRepository(
     }
 
     /** "#000123" -> "000123": el "#" en una URL marca el inicio de un ancla y no llegaría al servidor. */
+    override suspend fun eliminar(numero: String): ResultadoEliminacion {
+        val usuario = sesion() ?: return ResultadoEliminacion.SinPermiso
+        return ResultadoEliminacion.desdeCodigo(conexion.llamar { api.eliminar(enUrl(numero), usuario) }?.code())
+    }
+
     private fun enUrl(numero: String) = numero.trim().removePrefix("#")
 }
 

@@ -1,6 +1,7 @@
 package com.example.electra.data
 
 import com.example.electra.model.Prueba
+import com.example.electra.model.ResultadoEliminacion
 
 /**
  * Pruebas visibles para quien tiene la sesión (ver [Alcance]): las consultas solo devuelven lo
@@ -14,4 +15,7 @@ interface PruebasRepository {
 
     suspend fun listarTodas(): List<Prueba>
     suspend fun equiposConRegistros(): List<String>
+
+    /** Borra [prueba] (y su foto). Solo quien la registró o un administrador; lo decide el servidor. */
+    suspend fun eliminar(prueba: Prueba): ResultadoEliminacion
 }

@@ -2,6 +2,7 @@ package com.example.electra.ui.screen
 
 import com.example.electra.ui.theme.Superficie
 import android.content.Intent
+import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.electra.device.Compartir
+import com.example.electra.ui.components.BotonEliminar
 import com.example.electra.model.OpcionesPrueba
 import com.example.electra.model.Respaldo
 import com.example.electra.ui.components.BarraSuperior
@@ -81,11 +83,18 @@ import java.util.Locale
 fun DetallePrueba(
     idPrueba: Long,
     viewModel: DetallePruebaViewModel,
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onEliminada: () -> Unit = onBackClick
 ) {
     val context = LocalContext.current
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val prueba = estado.prueba
+
+    LaunchedEffect(estado.eliminado) {
+        if (!estado.eliminado) return@LaunchedEffect
+        Toast.makeText(context, "Prueba eliminada", Toast.LENGTH_SHORT).show()
+        onEliminada()
+    }
 
     Column(
         modifier = Modifier
@@ -221,6 +230,17 @@ fun DetallePrueba(
                         }
                     }
                 }
+            }
+
+            if (estado.puedeEliminar) {
+                BotonEliminar(
+                    texto = "Eliminar prueba",
+                    pregunta = "¿Eliminar esta prueba?",
+                    detalle = "Se borrará del servidor junto con su foto. No se puede deshacer.",
+                    eliminando = estado.eliminando,
+                    error = estado.errorEliminar,
+                    onConfirmar = viewModel::eliminar
+                )
             }
 
             Text(

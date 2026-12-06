@@ -247,7 +247,9 @@ fun RootNavigation(contenedor: AppContainer) {
 
             DetalleProtocolo(
                 viewModel = viewModel {
-                    DetalleProtocoloViewModel(contenedor.protocolos, contenedor.pruebas, numeroProtocolo) {
+                    DetalleProtocoloViewModel(
+                        contenedor.protocolos, contenedor.pruebas, numeroProtocolo, contenedor.sesion::usuarioActual
+                    ) {
                         contenedor.usuarios.rolActual(contenedor.sesion)
                     }
                 },
@@ -279,7 +281,13 @@ fun RootNavigation(contenedor: AppContainer) {
 
             DetallePrueba(
                 idPrueba = idPrueba,
-                viewModel = viewModel { DetallePruebaViewModel(contenedor.pruebas, idPrueba) },
+                viewModel = viewModel {
+                    DetallePruebaViewModel(
+                        contenedor.pruebas, idPrueba,
+                        obtenerRol = { contenedor.usuarios.rolActual(contenedor.sesion) },
+                        usuarioActual = contenedor.sesion::usuarioActual
+                    )
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }

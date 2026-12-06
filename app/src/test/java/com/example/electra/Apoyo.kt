@@ -246,6 +246,8 @@ class ArchivosApiFalsa : ArchivosApi {
 
 class PruebasApiFalsa : PruebasApi {
     var caido = false
+    /** Logins con rol administrador (pueden borrar lo de otros), como valida pruebas-service. */
+    var administradores = setOf("admin")
     val guardadas = mutableListOf<PruebaDto>()
     var ultimaRecibida: PruebaNuevaDto? = null
 
@@ -276,10 +278,20 @@ class PruebasApiFalsa : PruebasApi {
         if (caido) sinRed()
         return guardadas.firstOrNull { it.id == id }?.let { respuesta(200, it) } ?: errorHttp(404)
     }
+
+    override suspend fun eliminar(id: Long, usuario: String): Response<Unit> {
+        if (caido) sinRed()
+        val actual = guardadas.firstOrNull { it.id == id } ?: return errorHttp(404)
+        if (actual.creadoPor != usuario && usuario !in administradores) return errorHttp(403)
+        guardadas -= actual
+        return respuesta(204, Unit)
+    }
 }
 
 class ProtocolosApiFalsa : ProtocolosApi {
     var caido = false
+    /** Logins con rol administrador (pueden borrar lo de otros), como valida protocolos-service. */
+    var administradores = setOf("admin")
     val guardados = mutableListOf<ProtocoloDto>()
     var numerosPedidos = mutableListOf<String>()
 
@@ -322,6 +334,15 @@ class ProtocolosApiFalsa : ProtocolosApi {
         val actual = buscar(numero) ?: return errorHttp(404)
         if (actual.estado == "Formalizado") return errorHttp(409)
         return respuesta(200, reemplazar(actual, actual.copy(observaciones = datos.observaciones)))
+    }
+
+    override suspend fun eliminar(numero: String, usuario: String): Response<Unit> {
+        if (caido) sinRed()
+        val actual = buscar(numero) ?: return errorHttp(404)
+        if (actual.estado == "Formalizado") return errorHttp(409)
+        if (actual.creadoPor != usuario && usuario !in administradores) return errorHttp(403)
+        guardados -= actual
+        return respuesta(204, Unit)
     }
 
     private fun buscar(numero: String) = guardados.firstOrNull { it.numero == "#$numero" }

@@ -13,6 +13,8 @@ package com.example.electra.model
  * | Formalizar protocolo |   ✘     |     ✔      |   ✔   |
  * | Gestionar usuarios   |   ✘     |     ✘      |   ✔   |
  * | Ver registros ajenos |   ✘     |     ✔      |   ✔   |
+ * | Eliminar lo propio   |   ✔     |     ✔      |   ✔   |
+ * | Eliminar lo ajeno    |   ✘     |     ✘      |   ✔   |
  *
  * Quien formaliza no genera los datos que revisa (separación de funciones).
  * "clave" es lo que se guarda en el almacenamiento: no cambiarla.
@@ -61,6 +63,13 @@ enum class Rol(
      * Quien formaliza revisa el trabajo de otros, así que necesita verlo; el técnico solo ve lo suyo.
      */
     val veRegistrosDeTodos: Boolean get() = puedeFormalizar
+
+    /**
+     * Si puede eliminar una prueba o protocolo creado por [creadoPor] (pruebas-service y
+     * protocolos-service aplican la misma regla): el administrador cualquiera; los demás solo lo suyo.
+     */
+    fun puedeEliminar(creadoPor: String?, usuario: String?): Boolean =
+        this == ADMINISTRADOR || (!usuario.isNullOrBlank() && creadoPor == usuario)
 
     /** Lista legible de permisos, para mostrar en el perfil. */
     val permisos: List<Pair<String, Boolean>>

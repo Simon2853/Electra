@@ -60,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.electra.device.Compartir
+import com.example.electra.ui.components.BotonEliminar
 import com.example.electra.device.Vibracion
 import com.example.electra.model.CatalogoEquipos
 import com.example.electra.model.OpcionesPrueba
@@ -83,7 +84,8 @@ import com.example.electra.validation.Validaciones
 fun DetalleProtocolo(
     viewModel: DetalleProtocoloViewModel,
     onBackClick: () -> Unit = {},
-    onPruebaClick: (Long) -> Unit = {}
+    onPruebaClick: (Long) -> Unit = {},
+    onEliminado: () -> Unit = onBackClick
 ) {
     val context = LocalContext.current
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,6 +109,12 @@ fun DetalleProtocolo(
         }
         Toast.makeText(context, texto, Toast.LENGTH_SHORT).show()
         viewModel.mensajeMostrado()
+    }
+
+    LaunchedEffect(estado.eliminado) {
+        if (!estado.eliminado) return@LaunchedEffect
+        Toast.makeText(context, "Protocolo eliminado", Toast.LENGTH_SHORT).show()
+        onEliminado()
     }
 
     Column(
@@ -274,6 +282,18 @@ fun DetalleProtocolo(
                     text = "Protocolo formalizado. Puedes compartirlo con el cliente desde el ícono superior.",
                     fontSize = 13.sp,
                     color = TextoSecundario
+                )
+            }
+
+            // Solo quien lo creó o un administrador, y mientras no esté formalizado (el servidor lo exige igual).
+            if (estado.puedeEliminar) {
+                BotonEliminar(
+                    texto = "Eliminar protocolo",
+                    pregunta = "¿Eliminar el protocolo ${protocolo?.numero.orEmpty()}?",
+                    detalle = "Se borrará del servidor. Las pruebas del equipo no se borran. No se puede deshacer.",
+                    eliminando = estado.eliminando,
+                    error = estado.errorEliminar,
+                    onConfirmar = viewModel::eliminar
                 )
             }
         }

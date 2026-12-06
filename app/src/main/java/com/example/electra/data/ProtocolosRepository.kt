@@ -1,6 +1,7 @@
 package com.example.electra.data
 
 import com.example.electra.model.Protocolo
+import com.example.electra.model.ResultadoEliminacion
 
 /**
  * Protocolos visibles para quien tiene la sesión (ver [Alcance]): las consultas solo devuelven lo
@@ -18,4 +19,7 @@ interface ProtocolosRepository {
     suspend fun insertar(protocolo: Protocolo): Boolean
     suspend fun cambiarEstado(numero: String, estado: String): Boolean
     suspend fun actualizarObservaciones(numero: String, observaciones: String): Boolean
+
+    /** Borra un protocolo no formalizado. Solo quien lo creó o un administrador; lo decide el servidor. */
+    suspend fun eliminar(numero: String): ResultadoEliminacion
 }

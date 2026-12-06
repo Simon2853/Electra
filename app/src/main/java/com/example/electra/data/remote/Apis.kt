@@ -70,6 +70,9 @@ interface PruebasApi {
 
     @GET("api/pruebas/{id}")
     suspend fun obtener(@Path("id") id: Long, @Query("usuario") usuario: String): Response<PruebaDto>
+
+    @DELETE("api/pruebas/{id}")
+    suspend fun eliminar(@Path("id") id: Long, @Query("usuario") usuario: String): Response<Unit>
 }
 
 /** protocolos-service: /api/protocolos. {numero} va sin "#" (p. ej. "000123"). */
@@ -92,6 +95,9 @@ interface ProtocolosApi {
 
     @PUT("api/protocolos/{numero}/observaciones")
     suspend fun actualizarObservaciones(@Path("numero") numero: String, @Body datos: ObservacionesDto): Response<ProtocoloDto>
+
+    @DELETE("api/protocolos/{numero}")
+    suspend fun eliminar(@Path("numero") numero: String, @Query("usuario") usuario: String): Response<Unit>
 }
 
 /** archivos-service: /api/archivos (fotos de evidencia y de perfil). */
