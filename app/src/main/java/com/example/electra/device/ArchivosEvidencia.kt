@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import java.io.File
+import java.io.IOException
 
 
 object ArchivosEvidencia {
@@ -23,11 +24,15 @@ object ArchivosEvidencia {
      */
     fun copiarFotoPerfil(context: Context, origen: Uri): Uri? {
         val destino = nuevaFotoPerfil(context)
-        val copiado = runCatching {
+        val copiado = try {
             context.contentResolver.openInputStream(origen)?.use { entrada ->
                 context.contentResolver.openOutputStream(destino)?.use { salida -> entrada.copyTo(salida) }
-            }
-        }.getOrNull() != null
+            } != null
+        } catch (e: IOException) {
+            false // El archivo no se pudo leer o el almacenamiento está lleno.
+        } catch (e: SecurityException) {
+            false // El permiso temporal sobre la imagen de la galería ya expiró.
+        }
         if (!copiado) eliminar(context, destino.toString())
         return if (copiado) destino else null
     }

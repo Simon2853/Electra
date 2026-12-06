@@ -2,6 +2,7 @@ package com.example.electra.data.remote
 
 import com.example.electra.data.ClimaRepository
 import com.example.electra.model.Clima
+import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
 import okhttp3.OkHttpClient
 import retrofit2.Response
@@ -42,7 +43,9 @@ class RemotoClimaRepository(private val api: OpenMeteoApi) : ClimaRepository {
         val actual = try {
             api.actual(latitud, longitud).takeIf { it.isSuccessful }?.body()?.current
         } catch (e: IOException) {
-            null
+            null // Sin red o tiempo agotado: la pantalla muestra "Clima no disponible".
+        } catch (e: JsonParseException) {
+            null // Open-Meteo cambió el formato: mejor no mostrar el clima que cerrar la app.
         } ?: return null
         val temperatura = actual.temperatura ?: return null
         val humedad = actual.humedad ?: return null

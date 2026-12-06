@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import com.example.electra.ui.theme.Borde
 import com.example.electra.ui.theme.Superficie
 import android.Manifest
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -95,7 +96,13 @@ fun EditarPerfil(
         if (concedido) {
             val uri = ArchivosEvidencia.nuevaFotoPerfil(context)
             uriPendiente = uri.toString()
-            tomarFoto.launch(uri)
+            try {
+                tomarFoto.launch(uri)
+            } catch (e: ActivityNotFoundException) {
+                ArchivosEvidencia.eliminar(context, uri.toString())
+                uriPendiente = null
+                viewModel.onErrorFoto("No hay una app de cámara disponible. Puedes elegir una foto de la galería.")
+            }
         } else {
             viewModel.onErrorFoto("Sin permiso de cámara. Puedes elegir una foto de la galería.")
         }

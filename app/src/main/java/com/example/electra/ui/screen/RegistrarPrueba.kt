@@ -3,6 +3,7 @@ package com.example.electra.ui.screen
 import android.content.res.Configuration
 import com.example.electra.ui.theme.Superficie
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -144,7 +145,14 @@ fun RegistrarPrueba(
     fun abrirCamara() {
         val uri = ArchivosEvidencia.nuevaFoto(context)
         uriPendiente = uri.toString()
-        tomarFoto.launch(uri)
+        try {
+            tomarFoto.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            // No hay una app de cámara (p. ej. un emulador sin cámara configurada).
+            ArchivosEvidencia.eliminar(context, uri.toString())
+            uriPendiente = null
+            Toast.makeText(context, "No hay una app de cámara disponible en este dispositivo.", Toast.LENGTH_LONG).show()
+        }
     }
 
     val permisoCamara = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->

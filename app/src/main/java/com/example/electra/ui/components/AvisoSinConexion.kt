@@ -14,6 +14,9 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -22,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.electra.model.FallaConexion
 import com.example.electra.ui.theme.RojoError
 import com.example.electra.ui.theme.RojoSuave
 
@@ -47,8 +51,11 @@ fun AlReconectar(accion: () -> Unit) {
  * el resultado de la última llamada a los microservicios (ver Conexion).
  */
 @Composable
-fun AvisoSinConexion(visible: Boolean, modifier: Modifier = Modifier) {
-    AnimatedVisibility(visible = visible, enter = expandVertically(), exit = shrinkVertically(), modifier = modifier) {
+fun AvisoSinConexion(falla: FallaConexion?, modifier: Modifier = Modifier) {
+    // Se recuerda el último motivo para que el texto no desaparezca durante la animación de salida.
+    var ultima by remember { mutableStateOf<FallaConexion>(FallaConexion.SinRed) }
+    LaunchedEffect(falla) { if (falla != null) ultima = falla }
+    AnimatedVisibility(visible = falla != null, enter = expandVertically(), exit = shrinkVertically(), modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -59,7 +66,7 @@ fun AvisoSinConexion(visible: Boolean, modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = RojoError, modifier = Modifier.size(18.dp))
             Text(
-                text = "Sin conexión con el servidor. Los datos pueden no estar actualizados.",
+                text = (falla ?: ultima).mensaje,
                 color = RojoError,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium

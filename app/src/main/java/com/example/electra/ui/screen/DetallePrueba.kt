@@ -1,6 +1,7 @@
 package com.example.electra.ui.screen
 
 import com.example.electra.ui.theme.Superficie
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
 import androidx.core.net.toUri
@@ -216,9 +217,13 @@ fun DetallePrueba(
                             FilaDato(Icons.Outlined.LocationOn, "Ubicación GPS", coordenadas)
                             OutlinedButton(
                                 onClick = {
-
                                     val geo = "geo:0,0?q=$coordenadas(${prueba.equipo})".toUri()
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, geo)) }
+                                    try {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, geo))
+                                    } catch (e: ActivityNotFoundException) {
+                                        // El teléfono no tiene una app de mapas que abra coordenadas "geo:".
+                                        Toast.makeText(context, "No hay una app de mapas instalada para abrir la ubicación.", Toast.LENGTH_LONG).show()
+                                    }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()

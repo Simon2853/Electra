@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            val sinConexion by contenedor.conexion.sinConexion.collectAsStateWithLifecycle()
+            val falla by contenedor.conexion.falla.collectAsStateWithLifecycle()
             val reconexiones by contenedor.conexion.reconexiones.collectAsStateWithLifecycle()
 
             ElectraTheme(oscuro = oscuro) {
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                             .background(Fondo)
                             .safeDrawingPadding()
                     ) {
-                        AvisoSinConexion(visible = sinConexion)
+                        AvisoSinConexion(falla = falla)
                         Box(modifier = Modifier.weight(1f)) {
                             RootNavigation(contenedor)
                         }

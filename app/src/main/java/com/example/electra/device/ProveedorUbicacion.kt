@@ -64,7 +64,15 @@ class ProveedorUbicacionAndroid(context: Context) : ProveedorUbicacion {
     @Suppress("MissingPermission")
     private fun ultimaConocida(): Location? =
         listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .mapNotNull { proveedor ->
+                try {
+                    manager.getLastKnownLocation(proveedor)
+                } catch (e: SecurityException) {
+                    null // El usuario quitó el permiso de ubicación desde Ajustes mientras la app estaba abierta.
+                } catch (e: IllegalArgumentException) {
+                    null // El teléfono no tiene ese proveedor (p. ej. sin GPS).
+                }
+            }
             .maxByOrNull { it.time }
 
     private fun tienePermiso(): Boolean =
