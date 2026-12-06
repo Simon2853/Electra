@@ -13,12 +13,15 @@ import com.example.electra.data.remote.RemotoProtocolosRepository
 import com.example.electra.data.remote.RemotoPruebasRepository
 import com.example.electra.data.remote.RemotoUsuariosRepository
 import com.example.electra.data.remote.UsuariosApi
+import com.example.electra.data.local.ElectraDatabase
+import com.example.electra.data.local.RoomPendientesRepository
 import com.example.electra.device.ArchivosEvidencia
 import com.example.electra.device.ProveedorUbicacion
 import com.example.electra.device.ProveedorUbicacionAndroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
@@ -27,7 +30,8 @@ import kotlinx.coroutines.launch
  * se hizo cambiando las implementaciones aquí, sin tocar las pantallas.
  *
  * - En el servidor (Retrofit): usuarios, pruebas, protocolos y fotos.
- * - En el teléfono: la sesión abierta y el tema (son de este dispositivo, no de la cuenta).
+ * - En el teléfono (SharedPreferences): la sesión abierta y el tema (son de este dispositivo, no de la cuenta).
+ * - En el teléfono (Room, "electra.db"): las pruebas registradas sin conexión, hasta que se envían.
  */
 class AppContainer(context: Context) {
 
@@ -67,10 +71,24 @@ class AppContainer(context: Context) {
         RemotoProtocolosRepository(protocolosApi, conexion, usuarioActual = sesion::usuarioActual)
     }
 
+    /** Base de datos local (Room). Se abre la primera vez que se usa. */
+    private val baseLocal by lazy { ElectraDatabase.crear(contexto) }
+
+    val pendientes: PendientesRepository by lazy { RoomPendientesRepository(baseLocal.pruebasPendientes()) }
+
+    val envioPendientes by lazy { EnvioPendientes(pendientes, pruebas) }
+
     init {
         // Mientras se muestre "sin conexión", cada 10 s se hace una consulta liviana al Gateway
         // (el próximo número de protocolo, que no necesita sesión). Al responder, el aviso se apaga solo.
         conexion.vigilar(alcanceApp) { conexion.llamar { protocolosApi.siguienteNumero() } }
+
+        // Al volver la conexión se envían solas las pruebas que quedaron guardadas en el teléfono.
+        alcanceApp.launch {
+            conexion.reconexiones.drop(1).collect {
+                sesion.usuarioActual()?.let { envioPendientes.enviar(it) }
+            }
+        }
     }
 
     val ubicacion: ProveedorUbicacion by lazy { ProveedorUbicacionAndroid(contexto) }

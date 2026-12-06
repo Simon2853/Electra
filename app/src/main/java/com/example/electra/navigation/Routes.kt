@@ -33,6 +33,7 @@ object Routes {
     const val CAMBIAR_CONTRASENA = "cambiar_contrasena"
     const val CONFIGURAR_PREGUNTA = "configurar_pregunta"
     const val USUARIOS = "usuarios"
+    const val PENDIENTES = "pendientes"
 
     fun detalleEquipo(codigo: String): String = "$DETALLE_EQUIPO/$codigo"
 

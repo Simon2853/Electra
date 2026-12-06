@@ -11,6 +11,11 @@ import com.example.electra.model.EstadosProtocolo
 import com.example.electra.model.Protocolo
 import com.example.electra.model.Prueba
 import com.example.electra.model.siguienteNumero
+import com.example.electra.model.PruebaPendiente
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 
 class PruebasRepositoryEnMemoria(
@@ -225,6 +230,45 @@ class UsuariosRepositoryEnMemoria(
     }
 
     override suspend fun nombre(usuario: String): String? = usuarios[usuario.trim()]?.first
+}
+
+/** Pendientes en memoria (vistas previas y pruebas): se comporta igual que la tabla de Room. */
+class PendientesEnMemoria(
+    private val reloj: () -> Long = System::currentTimeMillis
+) : PendientesRepository {
+
+    private val filas = MutableStateFlow<List<PruebaPendiente>>(emptyList())
+    private var siguienteId = 1L
+
+    /** Todas las pendientes guardadas, de cualquier usuario. */
+    val todas: List<PruebaPendiente> get() = filas.value
+
+    override fun observar(usuario: String): Flow<List<PruebaPendiente>> =
+        filas.map { lista -> lista.filter { it.usuario == usuario.trim() }.sortedByDescending { it.guardadaEn } }
+
+    override suspend fun listar(usuario: String): List<PruebaPendiente> =
+        filas.value.filter { it.usuario == usuario.trim() }.sortedBy { it.guardadaEn }
+
+    override suspend fun guardar(prueba: Prueba, usuario: String): Long {
+        val id = siguienteId++
+        val clave = usuario.trim()
+        filas.update { it + PruebaPendiente(id, prueba.copy(creadoPor = clave), clave, reloj()) }
+        return id
+    }
+
+    override suspend fun registrarIntento(id: Long): Boolean = cambiar(id) { it.copy(intentos = it.intentos + 1) }
+
+    override suspend fun eliminar(id: Long): Boolean {
+        val antes = filas.value.size
+        filas.update { lista -> lista.filterNot { it.id == id } }
+        return filas.value.size < antes
+    }
+
+    private fun cambiar(id: Long, cambio: (PruebaPendiente) -> PruebaPendiente): Boolean {
+        if (filas.value.none { it.id == id }) return false
+        filas.update { lista -> lista.map { if (it.id == id) cambio(it) else it } }
+        return true
+    }
 }
 
 class SesionEnMemoria(private var usuario: String? = null) : SesionRepository {

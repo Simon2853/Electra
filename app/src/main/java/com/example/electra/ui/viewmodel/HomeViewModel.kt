@@ -2,6 +2,8 @@ package com.example.electra.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.electra.data.PendientesEnMemoria
+import com.example.electra.data.PendientesRepository
 import com.example.electra.data.ProtocolosRepository
 import com.example.electra.data.PruebasRepository
 import com.example.electra.data.SesionRepository
@@ -27,14 +29,17 @@ data class HomeUiState(
     val protocolosPendientes: Int = 0,
     val totalProtocolos: Int = 0,
     val totalEquipos: Int = CatalogoEquipos.EQUIPOS.size,
-    val recientes: List<Prueba> = emptyList()
+    val recientes: List<Prueba> = emptyList(),
+    /** Pruebas guardadas en el teléfono esperando enviarse (Room). */
+    val pruebasSinEnviar: Int = 0
 )
 
 class HomeViewModel(
     private val pruebas: PruebasRepository,
     private val protocolos: ProtocolosRepository,
     private val usuarios: UsuariosRepository,
-    private val sesion: SesionRepository
+    private val sesion: SesionRepository,
+    private val pendientes: PendientesRepository = PendientesEnMemoria()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -48,6 +53,7 @@ class HomeViewModel(
             val nombre = usuario?.let { usuarios.nombre(it) ?: it }
             val avatar = usuario?.let { usuarios.avatar(it) } ?: Avatar()
             val rol = usuarios.rolActual(sesion)
+            val sinEnviar = usuario?.let { pendientes.listar(it).size } ?: 0
 
             _uiState.update {
                 it.copy(
@@ -58,7 +64,8 @@ class HomeViewModel(
                     totalPruebas = todas.size,
                     protocolosPendientes = listaProtocolos.count { p -> p.estado == EstadosProtocolo.EN_TERRENO },
                     totalProtocolos = listaProtocolos.size,
-                    recientes = todas.take(3)
+                    recientes = todas.take(3),
+                    pruebasSinEnviar = sinEnviar
                 )
             }
         }

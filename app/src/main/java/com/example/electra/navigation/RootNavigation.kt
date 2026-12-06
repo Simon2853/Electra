@@ -37,6 +37,7 @@ import com.example.electra.ui.screen.Home
 import com.example.electra.ui.screen.Login
 import com.example.electra.ui.screen.Perfil
 import com.example.electra.ui.screen.Protocolos
+import com.example.electra.ui.screen.PruebasPendientes
 import com.example.electra.ui.screen.RecuperarContrasena
 import com.example.electra.ui.screen.RegistrarPrueba
 import com.example.electra.ui.screen.Registro
@@ -49,6 +50,7 @@ import com.example.electra.ui.viewmodel.EditarPerfilViewModel
 import com.example.electra.ui.viewmodel.HistorialEquipoViewModel
 import com.example.electra.ui.viewmodel.HomeViewModel
 import com.example.electra.ui.viewmodel.LoginViewModel
+import com.example.electra.ui.viewmodel.PendientesViewModel
 import com.example.electra.ui.viewmodel.PerfilViewModel
 import com.example.electra.ui.viewmodel.ProtocolosViewModel
 import com.example.electra.ui.viewmodel.RecuperarContrasenaViewModel
@@ -135,7 +137,7 @@ fun RootNavigation(contenedor: AppContainer) {
         composable(Routes.HOME) {
             Home(
                 viewModel = viewModel {
-                    HomeViewModel(contenedor.pruebas, contenedor.protocolos, contenedor.usuarios, contenedor.sesion)
+                    HomeViewModel(contenedor.pruebas, contenedor.protocolos, contenedor.usuarios, contenedor.sesion, contenedor.pendientes)
                 },
                 onNavigate = { route -> navController.navigate(route) }
             )
@@ -173,12 +175,22 @@ fun RootNavigation(contenedor: AppContainer) {
             ConPermiso({ it.puedeRegistrarPruebas }, "registrar pruebas") {
                 RegistrarPrueba(
                     viewModel = viewModel {
-                        RegistrarPruebaViewModel(contenedor.pruebas, contenedor.ubicacion, codigoEquipo, climaRepositorio = contenedor.clima)
+                        RegistrarPruebaViewModel(
+                            contenedor.pruebas, contenedor.ubicacion, codigoEquipo, climaRepositorio = contenedor.clima,
+                            pendientes = contenedor.pendientes,
+                            sinConexion = { contenedor.conexion.sinConexion.value },
+                            usuarioActual = contenedor.sesion::usuarioActual
+                        )
                     },
                     onVolverClick = { navController.popBackStack() },
                     onPruebaGuardada = { id ->
 
                         navController.navigate(Routes.confirmacionPrueba(id)) {
+                            popUpTo(Routes.REGISTRAR_PRUEBA_PARAM) { inclusive = true }
+                        }
+                    },
+                    onGuardadaEnTelefono = {
+                        navController.navigate(Routes.PENDIENTES) {
                             popUpTo(Routes.REGISTRAR_PRUEBA_PARAM) { inclusive = true }
                         }
                     }
@@ -299,6 +311,15 @@ fun RootNavigation(contenedor: AppContainer) {
             Usuarios(
                 viewModel = viewModel { UsuariosViewModel(contenedor.usuarios, contenedor.sesion) },
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.PENDIENTES) {
+            PruebasPendientes(
+                viewModel = viewModel {
+                    PendientesViewModel(contenedor.pendientes, contenedor.envioPendientes, contenedor.sesion)
+                },
+                onVolverClick = { navController.popBackStack() }
             )
         }
 

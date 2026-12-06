@@ -6,6 +6,7 @@ import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.widget.Toast
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -119,7 +120,8 @@ import java.util.Locale
 fun RegistrarPrueba(
     viewModel: RegistrarPruebaViewModel,
     onVolverClick: () -> Unit = {},
-    onPruebaGuardada: (Long) -> Unit = {}
+    onPruebaGuardada: (Long) -> Unit = {},
+    onGuardadaEnTelefono: () -> Unit = {}
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -173,6 +175,15 @@ fun RegistrarPrueba(
         Vibracion.exito(context)
         viewModel.guardadoConsumido()
         onPruebaGuardada(id)
+    }
+
+    // Sin conexión: la prueba quedó en el teléfono; se muestra en "Pendientes de envío".
+    LaunchedEffect(estado.guardadaEnTelefono) {
+        if (!estado.guardadaEnTelefono) return@LaunchedEffect
+        Vibracion.exito(context)
+        Toast.makeText(context, "Sin conexión: la prueba quedó guardada en el teléfono", Toast.LENGTH_LONG).show()
+        viewModel.guardadoConsumido()
+        onGuardadaEnTelefono()
     }
 
     Column(

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.electra.data.ClimaFijo
 import com.example.electra.data.ClimaRepository
+import com.example.electra.data.PendientesRepository
 import com.example.electra.data.PruebasRepository
 import com.example.electra.device.Coordenadas
 import com.example.electra.device.ProveedorUbicacion
@@ -12,6 +13,7 @@ import com.example.electra.model.Clima
 import com.example.electra.model.OpcionesPrueba
 import com.example.electra.model.Prueba
 import com.example.electra.validation.Validaciones
+import android.database.sqlite.SQLiteException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +47,8 @@ data class RegistrarPruebaUiState(
     val intentosFallidos: Int = 0,
     val idGuardado: Long? = null,
     val errorAlGuardar: Boolean = false,
+    /** Sin conexión: la prueba quedó guardada en el teléfono (Room) para enviarse después. */
+    val guardadaEnTelefono: Boolean = false,
     val ahora: Date = Date()
 ) {
     val rechazada get() = resultado == OpcionesPrueba.RECHAZADO
@@ -71,6 +75,9 @@ class RegistrarPruebaViewModel(
     private val ubicacion: ProveedorUbicacion,
     codigoEquipo: String,
     private val climaRepositorio: ClimaRepository = ClimaFijo(),
+    private val pendientes: PendientesRepository? = null,
+    private val sinConexion: () -> Boolean = { false },
+    private val usuarioActual: () -> String? = { null },
     private val reloj: () -> Date = { Date() }
 ) : ViewModel() {
 
@@ -162,6 +169,10 @@ class RegistrarPruebaViewModel(
         _uiState.value = estado.copy(guardando = true)
         viewModelScope.launch {
             val id = pruebas.insertar(prueba)
+            if (id == null && guardarEnTelefono(prueba)) {
+                _uiState.update { it.copy(guardando = false, guardadaEnTelefono = true) }
+                return@launch
+            }
             _uiState.update {
                 it.copy(
                     guardando = false,
@@ -173,7 +184,25 @@ class RegistrarPruebaViewModel(
         }
     }
 
+    /**
+     * Si el envío falló porque no hay conexión, guarda la prueba en el teléfono (Room) para que no se
+     * pierda; se enviará sola al volver la señal. Si el servidor respondió pero la rechazó, no se guarda:
+     * reintentarla daría el mismo error. Devuelve true si quedó guardada.
+     */
+    private suspend fun guardarEnTelefono(prueba: Prueba): Boolean {
+        val repositorio = pendientes ?: return false
+        val usuario = usuarioActual()?.takeIf { it.isNotBlank() } ?: return false
+        if (!sinConexion()) return false
+        return try {
+            repositorio.guardar(prueba, usuario)
+            true
+        } catch (e: SQLiteException) {
+            // Base local llena o dañada: se muestra el aviso de error y el técnico conserva el formulario.
+            false
+        }
+    }
+
     fun guardadoConsumido() {
-        _uiState.update { it.copy(idGuardado = null, errorAlGuardar = false) }
+        _uiState.update { it.copy(idGuardado = null, errorAlGuardar = false, guardadaEnTelefono = false) }
     }
 }

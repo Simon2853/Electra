@@ -71,7 +71,8 @@ transcribe días después. Electra:
 | Fotos en el servidor | La foto de evidencia y la de perfil se suben a `archivos-service` (multipart) y se muestran con **Coil** usando el mismo cliente HTTP que Retrofit. |
 | API externa | **Open-Meteo** (`data/remote/OpenMeteo.kt`, sin clave): al capturar el GPS en _Registrar prueba_ se muestran temperatura, humedad y estado del tiempo; con humedad ≥ 80 % o lluvia se advierte que el ambiente puede alterar la medición, y el técnico puede agregarlo a las observaciones. Va directo a Internet, no pasa por el Gateway. |
 | Splash Screen | `core-splashscreen` con el logo de Electra (`Theme.Electra.Splash`), en modo claro y oscuro. |
-| Pruebas unitarias | **104 pruebas** JUnit en 4 archivos de `app/src/test` (por funcionalidad), con servidor falso; **92 % de cobertura** de líneas del código lógico medida con JaCoCo (mínimo exigido 80 %). |
+| Persistencia local (Room) | Si se registra una prueba **sin conexión**, no se pierde: queda en la base SQLite del teléfono (`data/local/`: entidad `PruebaPendienteEntity`, DAO `PruebaPendienteDao`, base `ElectraDatabase`). Se envía sola al volver la conexión, o con **Enviar ahora** en la pantalla _Pendientes de envío_ (acceso naranja en el Home); también se puede descartar. **Local vs. externo:** en el teléfono queda solo lo que aún no llega al servidor (Room) y la sesión y el tema (SharedPreferences); los datos de la empresa viven en MySQL de los microservicios. |
+| Pruebas unitarias | **125 pruebas** JUnit en 5 archivos de `app/src/test` (por funcionalidad), con servidor falso; **92,9 % de cobertura** de líneas del código lógico medida con JaCoCo (mínimo exigido 80 %). |
 | Interfaz organizada y navegación clara | Material 3 con paleta corporativa centralizada (`ui/theme`), barra superior común, Home con resumen real, 17 pantallas conectadas en un `NavHost`, tema claro / oscuro / del sistema. |
 | Formularios validados con íconos y mensajes | Login, Registro, Recuperar contraseña, Editar perfil, Cambiar contraseña, Registrar prueba, Crear protocolo y Editar observación. Cada campo muestra ícono de error rojo + mensaje animado o check verde si es válido. Las reglas se validan en la app (`validation/Validaciones.kt`) **y de nuevo en el servidor**. |
 | Roles y permisos | Técnico, Supervisor y Administrador (`model/Rol.kt`). El servidor aplica la misma regla: el técnico solo ve lo suyo, el supervisor ve todo y formaliza, el administrador además gestiona usuarios. **El rol no se elige al registrarse:** toda cuenta nueva parte como técnico y solo un administrador lo cambia (_Perfil → Usuarios_); el servidor lo comprueba (403 si quien pide el cambio no es administrador, 409 si es su propia cuenta). El primer administrador lo crea `usuarios-service` al arrancar: `admin@demo.cl` / `Admin#2026`. |
@@ -151,6 +152,7 @@ flowchart LR
         R --> RR[Remoto* + Retrofit]
         R --> OM[RemotoClimaRepository]
         R --> SP[(SharedPreferences<br/>sesión y tema)]
+        R --> DB[(Room · electra.db<br/>pruebas sin enviar)]
     end
     RR -- "HTTP / JSON" --> GW[API Gateway :8080]
     GW --> MS[usuarios · pruebas · protocolos · archivos<br/>microservicios + MySQL]
@@ -160,6 +162,7 @@ flowchart LR
 ```
 com.example.electra
 ├── data/          Interfaces de repositorio, AppContainer, sesión/tema y repositorios en memoria (pruebas)
+│   ├── local/     Room: entidad, DAO y base de datos de las pruebas sin enviar
 │   └── remote/    Retrofit: configuración, APIs, DTOs, Conexion, repositorios remotos y Open-Meteo
 ├── device/        Recursos nativos: cámara (archivos), GPS, vibración, compartir
 ├── model/         Prueba, Protocolo, Rol, Clima, catálogo de equipos y textos de respaldo
@@ -232,18 +235,20 @@ Las pruebas evaluadas son **unitarias** (JVM, sin emulador) y están en `app/src
 | `AutenticacionTest.kt` | 36 | Login, registro con pregunta de seguridad, recuperar contraseña en dos pasos (pregunta señuelo, intentos restantes, bloqueo y cuenta regresiva, contraseña repetida), reglas de validación, errores del servidor y sin conexión |
 | `PerfilTest.kt` | 24 | Perfil, editar nombre y foto de perfil (subida al servidor), cambiar contraseña, configurar la pregunta de seguridad, roles (solo el administrador los cambia), gestión de usuarios y tema |
 | `PruebasElectricasTest.kt` | 22 | Registrar prueba (validaciones, foto, GPS, clima de Open-Meteo), historial, detalle y Home |
+| `PendientesTest.kt` | 21 | Persistencia local con Room: guardar sin conexión, envío automático y manual, descartar, contador del Home, repositorio de Room con DAO falso |
 | `ProtocolosTest.kt` | 22 | Crear, listar, formalizar y editar protocolos, permisos por rol, número del servidor, reconexión automática |
 | `Apoyo.kt` | — | Datos de ejemplo y **APIs falsas** que responden como los microservicios (códigos 200, 201, 204, 401, 403, 404, 409, 429, 503, cabeceras `Retry-After` / `X-Intentos-Restantes` o falta de red) |
 
 ```powershell
-.\gradlew testDebugUnitTest              # ejecuta las 104 pruebas
+.\gradlew testDebugUnitTest              # ejecuta las 125 pruebas
 .\gradlew coberturaPruebas               # + informe JaCoCo en app/build/reports/cobertura/html/index.html
 .\gradlew verificarCoberturaPruebas      # falla si la cobertura baja del 80 %
 ```
 
-La cobertura (92 % de líneas) se mide sobre el código lógico: `model`, `validation`, `ui/viewmodel` y
+La cobertura (92,9 % de líneas) se mide sobre el código lógico: `model`, `validation`, `ui/viewmodel` y
 `data` (incluidos los repositorios remotos). Se excluye lo que necesita Android en ejecución: pantallas,
-navegación, tema, recursos del dispositivo, `AppContainer` y `SharedPreferences`.
+navegación, tema, recursos del dispositivo, `AppContainer`, `SharedPreferences` y la base Room
+(`ElectraDatabase` y el código que Room genera); el repositorio de Room sí se prueba, con un DAO falso.
 
 > Como pide la pauta, no hay pruebas de interfaz ni instrumentadas (`androidTest`): todas son unitarias.
 

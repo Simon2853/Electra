@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.PendingActions
 import androidx.compose.material3.Card
@@ -162,6 +163,17 @@ fun Home(
                         icono = Icons.Outlined.Add,
                         cargando = false,
                         onClick = { onNavigate(Routes.registrarPrueba(equipoPorDefecto)) }
+                    )
+                }
+            }
+            if (estado.pruebasSinEnviar > 0) {
+                item {
+                    BotonCarga(
+                        texto = "Pruebas sin enviar (${estado.pruebasSinEnviar})",
+                        icono = Icons.Outlined.CloudUpload,
+                        cargando = false,
+                        onClick = { onNavigate(Routes.PENDIENTES) },
+                        color = NaranjaPendiente
                     )
                 }
             }

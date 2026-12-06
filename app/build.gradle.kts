@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
     jacoco
 }
 
@@ -104,6 +105,12 @@ dependencies {
     // NUEVO (Foto en servidor): Coil descarga y muestra imágenes desde una URL (AsyncImage)
     implementation("io.coil-kt.coil3:coil-compose:3.4.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.4.0")
+
+    // NUEVO (Room): base de datos local SQLite en el teléfono, para las pruebas que no se pudieron
+    // enviar al servidor (cola de pendientes). KSP genera el código de los DAO al compilar.
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -130,7 +137,9 @@ val clasesLogicas = fileTree(layout.buildDirectory.dir("intermediates/built_in_k
     )
     exclude(
         "com/example/electra/data/AppContainer*",      // solo conecta piezas; necesita Context
-        "com/example/electra/data/*Preferencias*"      // SharedPreferences de Android
+        "com/example/electra/data/*Preferencias*",     // SharedPreferences de Android
+        "com/example/electra/data/local/ElectraDatabase*", // Room: necesita Context
+        "com/example/electra/data/local/*_Impl*"       // código generado por Room (KSP)
     )
 }
 val datosCobertura = layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
