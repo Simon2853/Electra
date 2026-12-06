@@ -22,8 +22,8 @@ con **Retrofit** a través de un **API Gateway**:
 
 | Repositorio | Autor (GitHub) | Commits |
 |---|---|---:|
-| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 38 |
-| [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 20 |
+| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 39 |
+| [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 21 |
 
 Al ser un proyecto individual, todos los commits son del mismo autor. Se puede comprobar en cada repositorio con
 `git shortlog -sn`.
